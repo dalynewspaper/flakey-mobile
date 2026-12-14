@@ -71,6 +71,8 @@ Email and WhatsApp reminders from the server are unaffected either way.
 
 Minimal black and white with one accent, electric lime `#D4FF3A`, used only as a fill with black on top: the active tab, dates within a week, and section markers. Display type is Instrument Serif (with italic for the odd emphasised word); body text is Figtree. Tokens live in `src/constants/theme.ts`; light and dark mode follow the phone.
 
+The app icon is an italic serif "f." in white with a lime full stop, on black. All icon, Android adaptive-icon, splash and favicon images are generated from the font by `python3 scripts/make-icons.py` (needs Pillow and `npm install`); edit that script rather than the PNGs.
+
 ## Project layout
 
 ```
