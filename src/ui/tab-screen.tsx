@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
+import { Spacing, TAB_BAR_GAP, TAB_BAR_HEIGHT } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { Screen, Text } from './index';
@@ -16,7 +16,8 @@ export function TabScreen({
   onRefresh,
   children,
 }: {
-  title: string;
+  /** A string, or Text runs (e.g. an italic word) rendered inside the hero line. */
+  title: ReactNode;
   eyebrow?: string;
   action?: ReactNode;
   refreshing?: boolean;
@@ -28,7 +29,8 @@ export function TabScreen({
   return (
     <Screen
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.lg }}
+      // Leave room for the floating tab bar.
+      contentContainerStyle={{ paddingTop: insets.top + Spacing.lg, paddingBottom: Math.max(insets.bottom, TAB_BAR_GAP) + TAB_BAR_HEIGHT + Spacing.xxl }}
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={t.textMuted} /> : undefined}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: Spacing.md }}>
         <View style={{ flex: 1, gap: Spacing.xs }}>

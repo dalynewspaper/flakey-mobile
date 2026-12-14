@@ -10,7 +10,7 @@ import { toReminderEvents } from '@/features/reminders';
 import { syncLocalReminders } from '@/lib/localReminders';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
-import { Button, Card, Divider, EmptyState, ErrorNotice, Loading, SectionLabel, Text } from '@/ui';
+import { Button, Card, Em, Divider, EmptyState, ErrorNotice, Loading, SectionLabel, Text } from '@/ui';
 import { TabScreen } from '@/ui/tab-screen';
 
 function greeting(): string {
@@ -59,7 +59,15 @@ export default function TodayScreen() {
   };
 
   return (
-    <TabScreen eyebrow={today} title={firstName ? `${greeting()}, ${firstName}.` : `${greeting()}.`} refreshing={events.isRefetching} onRefresh={() => events.refetch()}>
+    <TabScreen eyebrow={today} title={
+        firstName ? (
+          <>
+            {greeting()}, <Em>{firstName}</Em>.
+          </>
+        ) : (
+          `${greeting()}.`
+        )
+      } refreshing={events.isRefetching} onRefresh={() => events.refetch()}>
       {pushStatus === 'undetermined' ? (
         <Card tone="ink" style={{ gap: Spacing.md }}>
           <Text variant="heading" style={{ color: t.onPrimary }}>

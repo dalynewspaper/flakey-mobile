@@ -22,6 +22,8 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getPersonInitial, resolveAvatarUri, type PersonNameFields } from '@/lib/people';
 
+import { PlusIcon } from './icons';
+
 // ---------- Text ----------
 
 type TextVariant = 'hero' | 'title' | 'heading' | 'body' | 'label' | 'caption' | 'eyebrow';
@@ -38,9 +40,9 @@ export function Text({
 }
 
 const textStyles = StyleSheet.create({
-  hero: { fontFamily: Fonts.displayBold, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 },
-  title: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 },
-  heading: { fontFamily: Fonts.display, fontSize: 18, lineHeight: 24 },
+  hero: { fontFamily: Fonts.display, fontSize: 46, lineHeight: 48, letterSpacing: -0.6 },
+  title: { fontFamily: Fonts.display, fontSize: 32, lineHeight: 36, letterSpacing: -0.3 },
+  heading: { fontFamily: Fonts.display, fontSize: 24, lineHeight: 28 },
   body: { fontFamily: Fonts.body, fontSize: 16, lineHeight: 23 },
   label: { fontFamily: Fonts.bodySemiBold, fontSize: 15, lineHeight: 20 },
   caption: { fontFamily: Fonts.body, fontSize: 13, lineHeight: 18 },
@@ -91,7 +93,7 @@ export function SectionLabel({ children, action }: { children: string; action?: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-        <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.accent }} />
+        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 1, borderColor: t.textStrong }} />
         <Text variant="eyebrow" muted>
           {children}
         </Text>
@@ -99,6 +101,11 @@ export function SectionLabel({ children, action }: { children: string; action?: 
       {action}
     </View>
   );
+}
+
+/** Inline italic serif run, for the one word in a headline that should sing. */
+export function Em({ children }: { children: ReactNode }) {
+  return <RNText style={{ fontFamily: Fonts.displayItalic }}>{children}</RNText>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
@@ -301,7 +308,7 @@ export function Avatar({ person, size = 44 }: { person: PersonNameFields & { ava
   // Initials sit underneath, so a slow or failed image still shows something.
   return (
     <View style={[shape, { backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]}>
-      <Text style={{ fontFamily: Fonts.display, fontSize: size * 0.4, color: t.textStrong }}>{getPersonInitial(person)}</Text>
+      <Text style={{ fontFamily: Fonts.display, fontSize: size * 0.48, color: t.textStrong }}>{getPersonInitial(person)}</Text>
       {uri && failedUri !== uri ? (
         <Image
           source={{ uri }}
@@ -326,9 +333,11 @@ export function DaysBadge({ days, label }: { days: number; label: string }) {
         paddingHorizontal: Spacing.md,
         paddingVertical: 6,
         borderRadius: Radius.pill,
-        backgroundColor: soon ? t.primary : t.surface,
+        backgroundColor: soon ? t.accent : 'transparent',
+        borderWidth: soon ? 0 : 1,
+        borderColor: t.border,
       }}>
-      <Text variant="caption" style={{ fontFamily: Fonts.bodySemiBold, color: soon ? t.onPrimary : t.text }}>
+      <Text variant="caption" style={{ fontFamily: Fonts.bodySemiBold, color: soon ? t.onAccent : t.text }}>
         {label}
       </Text>
     </View>
@@ -353,7 +362,7 @@ export function AddButton({ onPress, label }: { onPress: () => void; label: stri
         justifyContent: 'center',
         opacity: pressed ? 0.8 : 1,
       })}>
-      <Text style={{ color: t.onPrimary, fontSize: 26, lineHeight: 28 }}>+</Text>
+      <PlusIcon color={t.onPrimary} />
     </Pressable>
   );
 }

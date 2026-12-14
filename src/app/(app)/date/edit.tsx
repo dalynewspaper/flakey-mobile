@@ -94,7 +94,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
             {EVENT_TYPES_ORDER.map((type) => (
               <Chip
                 key={type}
-                label={`${EVENT_TYPE_META[type].emoji} ${EVENT_TYPE_META[type].label}`}
+                label={EVENT_TYPE_META[type].label}
                 selected={eventType === type}
                 onPress={() => {
                   setEventType(type);
@@ -151,7 +151,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
               Turn off for one-off dates like a trip or a big move.
             </Text>
           </View>
-          <Switch value={repeats} onValueChange={setRepeats} trackColor={{ true: t.primary }} accessibilityLabel="Repeats every year" />
+          <Switch value={repeats} onValueChange={setRepeats} trackColor={{ true: t.primary }} thumbColor={repeats ? t.onPrimary : undefined} accessibilityLabel="Repeats every year" />
         </View>
 
         {error ? <Text style={{ color: t.danger }}>{error}</Text> : null}

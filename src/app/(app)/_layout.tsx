@@ -27,7 +27,7 @@ export default function AppLayout() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: t.background },
         headerTintColor: t.textStrong,
-        headerTitleStyle: { fontFamily: Fonts.display },
+        headerTitleStyle: { fontFamily: Fonts.display, fontSize: 22 },
         headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: t.background },
       }}>

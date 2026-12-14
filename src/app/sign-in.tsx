@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth';
-import { Button, Card, Field, Screen, Text } from '@/ui';
+import { Button, Card, Em, Field, Screen, Text } from '@/ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -52,12 +52,14 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen contentContainerStyle={{ paddingTop: insets.top + Spacing.xxl, flexGrow: 1, justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.accent }} />
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.accent, borderWidth: 1, borderColor: t.textStrong }} />
           <Text variant="heading">Flakey</Text>
         </View>
 
         <View style={{ gap: Spacing.sm, marginVertical: Spacing.lg }}>
-          <Text variant="hero">Soft tools for hard-to-keep ties.</Text>
+          <Text variant="hero">
+            Soft tools for <Em>hard-to-keep</Em> ties.
+          </Text>
           <Text muted>Sign in with the same email you use on flakey.app. Your people and dates come with you.</Text>
         </View>
 

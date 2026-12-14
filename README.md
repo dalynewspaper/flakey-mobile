@@ -66,18 +66,22 @@ Reminders are scheduled **on the phone**, at 9am local time 30, 10, 3 and 1 days
 
 Email and WhatsApp reminders from the server are unaffected either way.
 
+## Design
+
+Minimal black and white with one accent, electric lime `#D4FF3A`, used only as a fill with black on top: the active tab, dates within a week, and section markers. Display type is Instrument Serif (with italic for the odd emphasised word); body text is Figtree. Tokens live in `src/constants/theme.ts`; light and dark mode follow the phone.
+
 ## Project layout
 
 ```
 src/app/                 Expo Router routes
   _layout.tsx            fonts, providers, auth-gated stacks (Stack.Protected)
   sign-in.tsx, auth/callback.tsx
-  (app)/(tabs)/          Today, People, Dates, Settings (NativeTabs)
+  (app)/(tabs)/          Today, People, Dates, Settings (custom floating tab bar: src/ui/tab-bar.tsx)
   (app)/person/          [id] profile, new, edit
   (app)/date/edit.tsx    add or edit a key date (?id= or ?personId=)
 src/features/data.ts     TanStack Query hooks over Supabase
 src/lib/                 supabase client, push, date and people helpers, generated DB types
-src/ui/                  Paper & Ink components (Text, Button, Card, Field, DateField, etc.)
+src/ui/                  UI kit: Text, Button, Card, Field, DateField, tab bar, line icons (icons.tsx)
 ```
 
 `src/lib/database.types.ts` is copied from the web app (`src/integrations/supabase/types.ts`). Re-copy it when the schema changes. `src/lib/autoDates.ts` and `src/lib/dates.ts` mirror web logic and say which files they follow.

@@ -87,7 +87,7 @@ export function PersonForm({
             <Text muted style={{ flex: 1 }}>
               I know the year they were born
             </Text>
-            <Switch value={yearKnown} onValueChange={setYearKnown} trackColor={{ true: t.primary }} accessibilityLabel="I know their birth year" />
+            <Switch value={yearKnown} onValueChange={setYearKnown} trackColor={{ true: t.primary }} thumbColor={yearKnown ? t.onPrimary : undefined} accessibilityLabel="I know their birth year" />
           </View>
         ) : null}
         {birthday ? <Button title="Remove birthday" variant="ghost" onPress={() => setBirthday(null)} /> : null}
