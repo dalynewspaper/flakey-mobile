@@ -45,6 +45,7 @@ export function UpcomingRow({ event, messageable }: { event: UpcomingEvent; mess
       onPress={() => router.push({ pathname: '/date/edit', params: { id: event.id } })}
       leading={<DateTile date={next} />}
       title={event.title}
+      titleLines={messageable ? 2 : 1}
       subtitle={[who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined}
       trailing={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>

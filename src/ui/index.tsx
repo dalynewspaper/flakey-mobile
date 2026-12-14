@@ -259,12 +259,15 @@ export function Row({
   subtitle,
   trailing,
   onPress,
+  titleLines = 1,
 }: {
   leading?: ReactNode;
   title: string;
   subtitle?: string;
   trailing?: ReactNode;
   onPress?: () => void;
+  /** How many lines the title may take before it is cut off. */
+  titleLines?: number;
 }) {
   const t = useTheme();
   return (
@@ -281,7 +284,7 @@ export function Row({
       })}>
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label" numberOfLines={1} style={{ color: t.textStrong }}>
+        <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
           {title}
         </Text>
         {subtitle ? (
