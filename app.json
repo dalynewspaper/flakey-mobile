@@ -2,7 +2,7 @@
   "expo": {
     "name": "Flakey",
     "slug": "flakey",
-    "owner": "selotape-team",
+    "owner": "dalynewspapers-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -77,7 +77,7 @@
         }
       },
       "eas": {
-        "projectId": "cd33540e-f9cf-49a2-bfcf-7483b8347629"
+        "projectId": "ae9b65eb-eae7-45b7-a3af-d0130a708ffc"
       }
     }
   }
