@@ -85,3 +85,13 @@ export function PlusIcon({ color, size = 20, strokeWidth = 1.8 }: IconProps) {
     </Svg>
   );
 }
+
+/** Check mark, for selection circles. */
+export function CheckIcon({ color, size = 14, strokeWidth = 2.4 }: IconProps) {
+  const s = common(color, strokeWidth);
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M5 12.5l4.5 4.5L19 7.5" {...s} />
+    </Svg>
+  );
+}

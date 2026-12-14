@@ -88,7 +88,13 @@ export default function TodayScreen() {
           <EmptyState
             title="A quiet month"
             body={(events.data?.length ?? 0) === 0 ? 'Add the people who matter and their key dates will show up here.' : 'Nothing coming up in the next 30 days.'}
-            action={<Button title="Add someone" onPress={() => router.push('/person/new')} />}
+            action={
+              (events.data?.length ?? 0) === 0 ? (
+                <Button title="Import birthdays from contacts" onPress={() => router.push('/import-contacts')} />
+              ) : (
+                <Button title="Add someone" onPress={() => router.push('/person/new')} />
+              )
+            }
           />
         ) : (
           <Card style={{ paddingVertical: Spacing.xs }}>

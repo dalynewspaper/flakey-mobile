@@ -48,8 +48,13 @@ export default function PeopleScreen() {
       ) : (people.data?.length ?? 0) === 0 ? (
         <EmptyState
           title="Start your garden"
-          body="Add the people you don't want to drift from."
-          action={<Button title="Add someone" onPress={() => router.push('/person/new')} />}
+          body="Add the people you don't want to drift from. The quickest start: bring in the birthdays already saved in your contacts."
+          action={
+            <View style={{ gap: Spacing.sm, alignSelf: 'stretch' }}>
+              <Button title="Import birthdays from contacts" onPress={() => router.push('/import-contacts')} />
+              <Button title="Add someone" variant="secondary" onPress={() => router.push('/person/new')} />
+            </View>
+          }
         />
       ) : (
         <>
@@ -62,6 +67,7 @@ export default function PeopleScreen() {
             clearButtonMode="while-editing"
             accessibilityLabel="Search people"
           />
+          <Button title="Import birthdays from contacts" variant="secondary" onPress={() => router.push('/import-contacts')} />
           {filtered.length === 0 ? (
             <Text muted>No one matches “{query.trim()}”.</Text>
           ) : (

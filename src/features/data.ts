@@ -121,6 +121,61 @@ export function useCreatePerson() {
   });
 }
 
+/**
+ * Adds several people at once (from phone contacts), each with a yearly
+ * birthday key date so reminders start straight away. Imports land as
+ * "friend"; people can change the relationship later.
+ */
+export function useImportPeople() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (people: { firstName: string; lastName: string | null; birthday: string }[]): Promise<number> => {
+      if (!userId) throw new Error('Not signed in');
+      let added = 0;
+      for (let i = 0; i < people.length; i += 100) {
+        const chunk = people.slice(i, i + 100);
+        const { data, error } = await supabase
+          .from('people')
+          .insert(
+            chunk.map((p) => ({
+              user_id: userId,
+              first_name: p.firstName,
+              last_name: p.lastName,
+              birthday: p.birthday,
+              relationship_type: 'friend' as const,
+              interests: [],
+            })),
+          )
+          .select('id, first_name, birthday');
+        if (error) throw error;
+        added += data.length;
+        const { error: eventError } = await supabase.from('events').insert(
+          data
+            .filter((p) => p.birthday)
+            .map((p) => ({
+              user_id: userId,
+              person_id: p.id,
+              title: `${p.first_name}'s Birthday`,
+              event_type: 'birthday' as const,
+              date_type: 'recurring_annual' as const,
+              date_value: p.birthday,
+              importance: 5,
+              is_active: true,
+              is_suggested: false,
+            })),
+        );
+        if (eventError) throw eventError;
+      }
+      return added;
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['people'] });
+      qc.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}
+
 export function useUpdatePerson() {
   const userId = useUserId();
   const qc = useQueryClient();

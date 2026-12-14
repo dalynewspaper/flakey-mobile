@@ -32,6 +32,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-contacts",
+        {
+          "contactsPermission": "Flakey reads names and birthdays from your contacts so you can add the people you care about, with reminders. Nothing is added until you choose."
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#0D0D0D",
