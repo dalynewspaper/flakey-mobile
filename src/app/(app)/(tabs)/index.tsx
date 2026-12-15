@@ -109,7 +109,7 @@ export default function TodayScreen() {
             {upcoming.map((e, i) => (
               <View key={e.id}>
                 {i > 0 ? <Divider /> : null}
-                <UpcomingRow event={e} />
+                <UpcomingRow event={e} messageable />
               </View>
             ))}
           </Card>
