@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
@@ -19,6 +19,7 @@ type Phase =
 
 export default function ImportContactsScreen() {
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const people = usePeople();
   const [phase, setPhase] = useState<Phase>({ kind: 'intro' });
 
@@ -85,7 +86,10 @@ export default function ImportContactsScreen() {
             Each one has a yearly reminder. Everyone came in as a friend; open someone to change who they are to you or add
             more dates.
           </Text>
-          <Button title="See my people" onPress={() => router.dismissTo('/people')} />
+          <Button
+            title={from === 'welcome' ? 'Continue' : 'See my people'}
+            onPress={() => (from === 'welcome' ? router.back() : router.dismissTo('/people'))}
+          />
         </>
       ) : null}
     </Screen>

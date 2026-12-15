@@ -5,9 +5,12 @@ import { Platform, Pressable, View } from 'react-native';
 import { Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatLongDate, parseDateOnly, toDateOnly } from '@/lib/dates';
+import { parseDateOnly, toDateOnly } from '@/lib/dates';
 
 import { Text } from './index';
+
+/** No weekday: for a birthday stored with its birth year, that weekday is decades old and misleading. */
+const formatFieldDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * Date input built on @expo/ui's native picker (SwiftUI on iOS, Compose on Android).
@@ -48,7 +51,7 @@ export function DateField({
             alignItems: 'center',
             justifyContent: 'space-between',
           }}>
-          <Text muted={!value}>{value ? formatLongDate(date) : placeholder}</Text>
+          <Text muted={!value}>{value ? formatFieldDate(date) : placeholder}</Text>
           {!disabled ? (
             <DateTimePicker
               value={date}
@@ -75,7 +78,7 @@ export function DateField({
               justifyContent: 'center',
               opacity: disabled ? 0.6 : 1,
             }}>
-            <Text muted={!value}>{value ? formatLongDate(date) : placeholder}</Text>
+            <Text muted={!value}>{value ? formatFieldDate(date) : placeholder}</Text>
           </Pressable>
           {androidOpen ? (
             <DateTimePicker

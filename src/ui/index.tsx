@@ -140,7 +140,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
 
 // ---------- Controls ----------
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger';
 
 export function Button({
   title,
@@ -157,8 +157,8 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
-  const bg = variant === 'primary' ? t.primary : variant === 'secondary' ? t.surface : 'transparent';
-  const fg = variant === 'primary' ? t.onPrimary : variant === 'danger' ? t.danger : t.textStrong;
+  const bg = variant === 'primary' ? t.primary : variant === 'accent' ? t.accent : variant === 'secondary' ? t.surface : 'transparent';
+  const fg = variant === 'primary' ? t.onPrimary : variant === 'accent' ? t.onAccent : variant === 'danger' ? t.danger : t.textStrong;
   const isDisabled = disabled || loading;
   return (
     <Pressable

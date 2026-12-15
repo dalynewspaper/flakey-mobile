@@ -11,11 +11,11 @@ type Tables = Database['public']['Tables'];
 
 export type Person = Tables['people']['Row'];
 export type FlakeyEvent = Tables['events']['Row'] & {
-  person?: { id: string; first_name: string; last_name: string | null; nickname: string | null } | null;
+  person?: { id: string; first_name: string; last_name: string | null; nickname: string | null; birthday: string | null } | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
-const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname)';
+const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday)';
 
 function useUserId(): string | undefined {
   return useAuth().user?.id;
@@ -331,5 +331,120 @@ export function useProfile() {
       if (error) throw error;
       return data;
     },
+  });
+}
+
+// ---------- Ask-for-birthday links ----------
+
+export type BirthdayRequest = Tables['birthday_requests']['Row'];
+
+/** The user's private share token (same one the web app uses for its links). */
+export function useBirthdayRequestToken() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['birthday_request_token', userId],
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.from('profiles').select('birthday_request_token').eq('id', userId!).maybeSingle();
+      if (error) throw error;
+      return data?.birthday_request_token ?? null;
+    },
+  });
+}
+
+/** Birthdays friends have sent back through a link, waiting to be added. */
+export function useBirthdayRequests() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['birthday_requests', userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<BirthdayRequest[]> => {
+      const { data, error } = await supabase
+        .from('birthday_requests')
+        .select('*')
+        .eq('requester_id', userId!)
+        .eq('is_processed', false)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+}
+
+const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/**
+ * Adds a returned birthday. If someone by that name is already in the list
+ * without a birthday (the usual case: you asked them from their profile),
+ * their record is filled in rather than a duplicate created.
+ */
+export function useApproveBirthdayRequest() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (req: BirthdayRequest): Promise<{ personId: string; merged: boolean }> => {
+      if (!userId) throw new Error('Not signed in');
+      const { data: people, error: peopleError } = await supabase
+        .from('people')
+        .select('id, first_name, nickname, birthday')
+        .eq('user_id', userId);
+      if (peopleError) throw peopleError;
+      const match = (people ?? []).find(
+        (p) => !p.birthday && (sameName(p.first_name, req.name) || (p.nickname && sameName(p.nickname, req.name))),
+      );
+
+      let personId: string;
+      let firstName: string;
+      if (match) {
+        const { error } = await supabase.from('people').update({ birthday: req.birthday }).eq('id', match.id).eq('user_id', userId);
+        if (error) throw error;
+        personId = match.id;
+        firstName = match.first_name;
+      } else {
+        const { data, error } = await supabase
+          .from('people')
+          .insert({ user_id: userId, first_name: req.name.trim(), birthday: req.birthday, relationship_type: 'friend', interests: [] })
+          .select('id, first_name')
+          .single();
+        if (error) throw error;
+        personId = data.id;
+        firstName = data.first_name;
+      }
+
+      const { error: eventError } = await supabase.from('events').insert({
+        user_id: userId,
+        person_id: personId,
+        title: `${firstName}'s Birthday`,
+        event_type: 'birthday',
+        date_type: 'recurring_annual',
+        date_value: req.birthday,
+        importance: 5,
+        is_active: true,
+        is_suggested: false,
+      });
+      if (eventError) throw eventError;
+
+      const { error: doneError } = await supabase.from('birthday_requests').update({ is_processed: true }).eq('id', req.id);
+      if (doneError) throw doneError;
+      return { personId, merged: !!match };
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['birthday_requests'] });
+      qc.invalidateQueries({ queryKey: ['people'] });
+      qc.invalidateQueries({ queryKey: ['person'] });
+      qc.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}
+
+export function useDismissBirthdayRequest() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('birthday_requests').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['birthday_requests'] }),
   });
 }

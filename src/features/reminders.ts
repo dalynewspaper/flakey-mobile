@@ -12,6 +12,7 @@ export function toReminderEvents(events: FlakeyEvent[] | undefined): ReminderEve
     title: e.title,
     date_value: e.date_value,
     date_type: e.date_type,
+    event_type: e.event_type,
     personName: e.person ? getPersonDisplayName(e.person) : null,
   }));
 }

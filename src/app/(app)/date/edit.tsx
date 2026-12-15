@@ -4,8 +4,9 @@ import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useDeleteEvent, useEvent, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
+import { draftFor, shareMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
-import { EVENT_TYPE_META, EVENT_TYPES_ORDER, type DateType, type EventType } from '@/lib/dates';
+import { EVENT_TYPE_META, EVENT_TYPES_ORDER, getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
@@ -88,6 +89,23 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
     <>
       <Stack.Screen options={{ title: event ? 'Edit key date' : 'New key date' }} />
       <Screen>
+        {event?.person && event.date_value ? (
+          <Button
+            title={`Message ${getPersonDisplayName(event.person)}`}
+            variant="accent"
+            onPress={() =>
+              shareMessage(
+                draftFor({
+                  personName: getPersonDisplayName(event.person),
+                  eventType: event.event_type,
+                  eventTitle: event.title,
+                  daysUntil: getDaysUntil(event.date_value!, event.date_type),
+                  birthday: event.person?.birthday,
+                }),
+              )
+            }
+          />
+        ) : null}
         <View style={{ gap: Spacing.sm }}>
           <Text variant="label">What kind of day?</Text>
           <ChipRow>

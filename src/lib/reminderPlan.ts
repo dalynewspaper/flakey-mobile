@@ -1,4 +1,4 @@
-import { parseDateOnly, type DateType } from './dates';
+import { parseDateOnly, type DateType, type EventType } from './dates';
 
 /**
  * Pure planning for on-device reminders (no Expo imports, so it can be unit
@@ -15,6 +15,7 @@ export interface ReminderEvent {
   title: string;
   date_value: string | null;
   date_type: DateType;
+  event_type?: EventType;
   personName: string | null;
 }
 
@@ -25,6 +26,10 @@ export interface PlannedReminder {
   daysBefore: number;
   title: string;
   body: string;
+  /** Carried in the notification so its Message button can draft a note. */
+  personName: string | null;
+  eventType: EventType;
+  eventTitle: string;
 }
 
 /** Mirrors composeReminderTitle in the server's send-event-reminders. */
@@ -72,9 +77,18 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           daysBefore,
           title: reminderTitle(daysBefore, e.title, e.personName),
           body: reminderBody(daysBefore, e.personName),
+          personName: e.personName,
+          eventType: e.event_type ?? 'custom',
+          eventTitle: e.title,
         });
       }
     }
   }
   return planned.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime()).slice(0, limit);
+}
+
+/** "Remind me later" from a notification: 7pm today, or two hours from now if it's already evening. */
+export function laterTime(now: Date = new Date()): Date {
+  const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 0, 0);
+  return now.getTime() < evening.getTime() - 30 * 60_000 ? evening : new Date(now.getTime() + 2 * 3_600_000);
 }

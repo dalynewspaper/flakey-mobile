@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { AskBirthdayButton } from '@/features/ask-birthday';
 import { useCreatePerson, type Person } from '@/features/data';
 import { PersonForm } from '@/features/person-form';
 import { Button, Card, Screen, Text } from '@/ui';
@@ -24,12 +25,14 @@ export default function NewPersonScreen() {
               Key dates added: {addedDates.join(', ')}. You&apos;ll get a nudge before each one.
             </Text>
           ) : (
-            <Text muted>Add a birthday or another key date so Flakey can remind you.</Text>
+            <Text muted>Don&apos;t know their birthday? Send them a link and it lands here when they reply.</Text>
           )}
         </Card>
         <View style={{ gap: Spacing.sm }}>
+          {!person.birthday ? <AskBirthdayButton name={person.first_name} variant="primary" /> : null}
           <Button
             title={`View ${person.first_name}`}
+            variant={person.birthday ? 'primary' : 'secondary'}
             onPress={() => router.replace({ pathname: '/person/[id]', params: { id: person.id } })}
           />
           <Button

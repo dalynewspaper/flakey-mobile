@@ -4,6 +4,8 @@ import { Alert, Linking, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { sortUpcoming, useEvents, useProfile } from '@/features/data';
+import { BirthdayRequestsCard } from '@/features/birthday-requests';
+import { MomentCard } from '@/features/moment-card';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
 import { toReminderEvents } from '@/features/reminders';
@@ -79,6 +81,12 @@ export default function TodayScreen() {
           <Button title="Turn on reminders" variant="secondary" onPress={enableReminders} />
         </Card>
       ) : null}
+
+      {sortUpcoming(events.data, 1).map((e) => (
+        <MomentCard key={`moment-${e.id}`} event={e} />
+      ))}
+
+      <BirthdayRequestsCard />
 
       <View style={{ gap: Spacing.sm }}>
         <SectionLabel>Next 30 days</SectionLabel>

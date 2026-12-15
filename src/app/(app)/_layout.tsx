@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useReminderTapRouting } from '@/features/reminder-taps';
+import { useOnboardingGate } from '@/features/onboarding';
 import { useLocalReminderSync } from '@/features/reminders';
 import { registerForPush } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
@@ -15,6 +16,7 @@ export default function AppLayout() {
   const { user } = useAuth();
   useLocalReminderSync();
   useReminderTapRouting();
+  useOnboardingGate(user?.id);
 
   // With server push on, refresh this device's token on launch (no-op otherwise).
   useEffect(() => {
@@ -32,6 +34,7 @@ export default function AppLayout() {
         contentStyle: { backgroundColor: t.background },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="person/[id]" options={{ title: '' }} />
       <Stack.Screen name="person/new" options={{ presentation: 'modal', title: 'Add someone' }} />
       <Stack.Screen name="person/edit" options={{ presentation: 'modal', title: 'Edit' }} />

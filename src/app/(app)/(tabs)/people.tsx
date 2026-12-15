@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { BirthdayRequestsCard } from '@/features/birthday-requests';
 import { sortUpcoming, useEvents, usePeople } from '@/features/data';
 import { describeDaysUntil } from '@/lib/dates';
 import { getPersonDisplayName, getPersonFullName, relationshipLabel } from '@/lib/people';
@@ -43,6 +44,7 @@ export default function PeopleScreen() {
         people.refetch();
         events.refetch();
       }}>
+      <BirthdayRequestsCard />
       {people.isError ? (
         <ErrorNotice error={people.error} onRetry={() => people.refetch()} />
       ) : (people.data?.length ?? 0) === 0 ? (

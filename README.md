@@ -9,6 +9,9 @@ It connects to the same Supabase project as the web app (built in Lovable), so y
 - **Sign in** with an email link that opens the app, or the 6-digit code from the same email (see "Sign-in setup").
 - **Today:** key dates in the next 30 days.
 - **People:** search your circle, open a profile, and add, edit or remove people. Adding someone creates the same automatic key dates as the web wizard: birthday, Mother's or Father's Day, Valentine's Day, Sibling Day and Christmas, depending on the relationship.
+- **First-run welcome:** three steps for new users (why Flakey, bring birthdays in, allow reminders). Shown once, and only to people with an empty list, so existing web users skip it.
+- **Message from a reminder:** reminder notifications have **Message** (opens the share sheet with a drafted note) and **Remind me later** (7pm, or two hours on in the evening). Today shows a card on the day and the day before with the same Message button, and each key date has one too. Drafts are in `src/lib/messages.ts`.
+- **Ask for a birthday:** people without one get an "Ask them" button that shares the web app's existing `flakey.app/birthday-request` link. Replies appear on Today and People to add or dismiss; a reply for someone already in the list fills in their birthday instead of creating a duplicate.
 - **Import birthdays from contacts:** reads only names and birthdays from the phone's contacts (including Android's "birthday" date label), skips people already in Flakey and duplicates, and adds the ones you tick as friends with a yearly birthday key date. The matching logic is in `src/lib/contactImport.ts` and is unit tested.
 - **Dates:** the year ahead grouped by month. Add, edit or delete key dates, either yearly or one-off.
 - **Settings:** push reminders on or off, and sign out.

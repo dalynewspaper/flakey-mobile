@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { toDateOnly } from '../dates';
-import { planReminders, reminderTitle, REMINDER_HOUR, type ReminderEvent } from '../reminderPlan';
+import { laterTime, planReminders, reminderTitle, REMINDER_HOUR, type ReminderEvent } from '../reminderPlan';
 
 const at = (y: number, m: number, d: number, h = 8) => new Date(y, m - 1, d, h, 0, 0);
 const event = (over: Partial<ReminderEvent> = {}): ReminderEvent => ({
@@ -63,5 +63,21 @@ describe('reminderTitle', () => {
     assert.equal(reminderTitle(0, "Sam's Birthday", 'Sam'), "🎉 Today: Sam's Birthday");
     assert.equal(reminderTitle(1, 'Anniversary', 'Alex'), '⏰ Tomorrow: Anniversary for Alex');
     assert.equal(reminderTitle(10, 'Christmas', null), 'Christmas is in 10 days');
+  });
+});
+
+describe('laterTime', () => {
+  it('moves a morning reminder to 7pm and an evening one two hours on', () => {
+    assert.deepEqual(laterTime(new Date(2026, 11, 15, 9, 0)), new Date(2026, 11, 15, 19, 0));
+    assert.deepEqual(laterTime(new Date(2026, 11, 15, 18, 45)), new Date(2026, 11, 15, 20, 45));
+  });
+});
+
+describe('planReminders data for notification actions', () => {
+  it('carries person, occasion and title so Message can draft a note', () => {
+    const [first] = planReminders([event({ event_type: 'birthday' })], at(2026, 1, 1));
+    assert.equal(first.personName, 'Sam');
+    assert.equal(first.eventType, 'birthday');
+    assert.equal(first.eventTitle, "Sam's Birthday");
   });
 });

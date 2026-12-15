@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { AskBirthdayButton } from '@/features/ask-birthday';
 import { sortUpcoming, useEvents, usePerson } from '@/features/data';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
@@ -82,6 +83,7 @@ export default function PersonScreen() {
             variant="secondary"
             onPress={() => router.push({ pathname: '/date/edit', params: { personId: p.id } })}
           />
+          {!p.birthday ? <AskBirthdayButton name={name} variant="primary" /> : null}
         </View>
 
         {p.notes ? (
