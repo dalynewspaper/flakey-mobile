@@ -4,7 +4,7 @@ import { askBirthdayMessage, birthdayRequestLink } from '@/lib/messages';
 import { Button } from '@/ui';
 
 import { useBirthdayRequestToken } from './data';
-import { shareMessage } from './messaging';
+import { sendMessage } from './messaging';
 
 /**
  * "Ask Sarah for her birthday": shares a link to flakey.app where they enter
@@ -19,7 +19,7 @@ export function AskBirthdayButton({ name, variant = 'secondary' }: { name: strin
       token.refetch();
       return;
     }
-    shareMessage(askBirthdayMessage(name, birthdayRequestLink(name, token.data)));
+    sendMessage(askBirthdayMessage(name, birthdayRequestLink(name, token.data)));
   };
   return <Button title={`Ask ${name} for their birthday`} variant={variant} onPress={ask} />;
 }

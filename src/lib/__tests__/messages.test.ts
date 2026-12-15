@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { askBirthdayMessage, birthdayRequestLink, draftMessage } from '../messages';
+import { askBirthdayMessage, birthdayRequestLink, checkInMessage, draftMessage, whatsappAppUrl } from '../messages';
 
 describe('draftMessage', () => {
   it('wishes happy birthday on the day, the same way each time', () => {
@@ -20,9 +20,10 @@ describe('draftMessage', () => {
   });
 
   it('adapts to tomorrow and to other occasions', () => {
-    assert.match(draftMessage({ name: 'Mum', eventType: 'birthday', eventTitle: '', daysUntil: 1 }), /tomorrow/);
-    assert.equal(draftMessage({ name: 'Mum', eventType: 'mothers_day', eventTitle: '', daysUntil: 0 }), "Happy Mother's Day, Mum! Thinking of you today.");
-    assert.equal(draftMessage({ name: 'Alex', eventType: 'anniversary', eventTitle: '', daysUntil: 2 }), 'Happy early anniversary, Alex! ❤️');
+    assert.equal(draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 1 }), 'Hi Sam! Your birthday is tomorrow. Any plans?');
+    assert.equal(draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 5 }), 'Hi Sam! Your birthday is in 5 days. Any plans?');
+    assert.equal(draftMessage({ name: 'Mum', eventType: 'mothers_day', eventTitle: '', daysUntil: 0 }), "Happy Mother's Day, Mum! Thank you for everything.");
+    assert.equal(draftMessage({ name: 'Alex', eventType: 'christmas', eventTitle: '', daysUntil: 3 }), checkInMessage('Alex'));
     assert.match(draftMessage({ name: 'Jo', eventType: 'custom', eventTitle: 'Moving day', daysUntil: 0 }), /Moving day/);
   });
 });
@@ -32,5 +33,14 @@ describe('birthday request link', () => {
     const link = birthdayRequestLink('Zoë B', 'ab+c/d=');
     assert.equal(link, 'https://flakey.app/birthday-request/Zo%C3%AB%20B?t=ab%2Bc%2Fd%3D');
     assert.match(askBirthdayMessage('Zoë', link), /Zoë 👋[\s\S]*https:\/\/flakey\.app/);
+  });
+});
+
+describe('checkInMessage and WhatsApp link', () => {
+  it('checks in when there is no occasion', () => {
+    assert.equal(checkInMessage('Sam'), 'Hi Sam, thinking of you. How are you doing?');
+  });
+  it('opens the WhatsApp app with encoded text', () => {
+    assert.equal(whatsappAppUrl("Hi Sam & co, it's 5?"), "whatsapp://send?text=Hi%20Sam%20%26%20co%2C%20it's%205%3F");
   });
 });

@@ -4,7 +4,7 @@ import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useDeleteEvent, useEvent, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
-import { draftFor, shareMessage } from '@/features/messaging';
+import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { EVENT_TYPE_META, EVENT_TYPES_ORDER, getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
@@ -94,7 +94,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
             title={`Message ${getPersonDisplayName(event.person)}`}
             variant="accent"
             onPress={() =>
-              shareMessage(
+              sendMessage(
                 draftFor({
                   personName: getPersonDisplayName(event.person),
                   eventType: event.event_type,

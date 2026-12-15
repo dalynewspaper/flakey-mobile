@@ -7,7 +7,7 @@ import { getPersonDisplayName } from '@/lib/people';
 import { Button, Card, Em, Text } from '@/ui';
 
 import type { UpcomingEvent } from './data';
-import { draftFor, shareMessage } from './messaging';
+import { draftFor, sendMessage } from './messaging';
 
 /**
  * The day itself (or the day before): one big line and a Message button with
@@ -21,7 +21,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   const what = event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label.toLowerCase();
 
   const send = () =>
-    shareMessage(
+    sendMessage(
       draftFor({
         personName: name,
         eventType: event.event_type,
@@ -55,7 +55,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
         <View style={{ gap: Spacing.sm }}>
           <Button title={`Message ${name}`} variant="accent" onPress={send} />
           <Text variant="caption" style={{ color: t.onPrimary, opacity: 0.6 }}>
-            A note is drafted for you. Pick WhatsApp, Messages or anything else.
+            A note is drafted for you. Opens WhatsApp, or your share sheet if you don&apos;t use it.
           </Text>
         </View>
       ) : null}

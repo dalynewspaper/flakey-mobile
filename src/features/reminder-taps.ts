@@ -9,7 +9,7 @@ import { ACTION_LATER, ACTION_MESSAGE, REMINDER_CATEGORY } from '@/lib/localRemi
 import { laterTime } from '@/lib/reminderPlan';
 import { eventIdFromNotification } from '@/lib/push';
 
-import { draftFor, shareMessage } from './messaging';
+import { draftFor, sendMessage } from './messaging';
 
 /**
  * Handles taps on reminders: the notification itself opens the key date,
@@ -37,7 +37,7 @@ export function useReminderTapRouting() {
         daysUntil: typeof data.days_until === 'number' ? data.days_until : 0,
       });
       // Give the app a moment to finish opening before presenting the sheet.
-      setTimeout(() => shareMessage(text), 500);
+      setTimeout(() => sendMessage(text), 500);
       return;
     }
 

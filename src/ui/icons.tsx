@@ -95,3 +95,13 @@ export function CheckIcon({ color, size = 14, strokeWidth = 2.4 }: IconProps) {
     </Svg>
   );
 }
+
+/** Speech bubble, for "Message". */
+export function ChatIcon({ color, size = 18, strokeWidth = 1.7 }: IconProps) {
+  const s = common(color, strokeWidth);
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6C4.4 14.7 4 13.2 4 11.5 4 7.4 7.6 4 12 4s8 3.4 8 7.5Z" {...s} />
+    </Svg>
+  );
+}

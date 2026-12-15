@@ -1,14 +1,20 @@
-import { Alert, Share } from 'react-native';
+import { Alert, Linking, Share } from 'react-native';
 
 import { upcomingAge, type EventType } from '@/lib/dates';
-import { draftMessage } from '@/lib/messages';
+import { checkInMessage, draftMessage, whatsappAppUrl } from '@/lib/messages';
 
 /**
- * Opens the system share sheet with a drafted note, so the user picks
- * WhatsApp, iMessage or anything else and the contact there. Flakey doesn't
- * store phone numbers, so this needs no extra data or permissions.
+ * The one way Flakey sends a note: WhatsApp directly when it's installed
+ * (fewest taps), otherwise the share sheet (Messages, Signal, email...).
+ * Flakey stores no phone numbers, so the person picks the chat there.
  */
-export async function shareMessage(text: string): Promise<void> {
+export async function sendMessage(text: string): Promise<void> {
+  try {
+    await Linking.openURL(whatsappAppUrl(text));
+    return;
+  } catch {
+    // WhatsApp isn't installed: fall through to the share sheet.
+  }
   try {
     await Share.share({ message: text });
   } catch (e) {
@@ -24,11 +30,13 @@ export function draftFor({
   birthday,
 }: {
   personName: string | null;
-  eventType: EventType;
-  eventTitle: string;
-  daysUntil: number;
+  eventType?: EventType;
+  eventTitle?: string;
+  daysUntil?: number;
   birthday?: string | null;
 }): string {
+  const name = personName ?? 'you';
+  if (!eventType || daysUntil === undefined) return checkInMessage(name);
   const turning = eventType === 'birthday' && birthday ? upcomingAge(birthday) : null;
-  return draftMessage({ name: personName ?? 'you', eventType, eventTitle, daysUntil, turning });
+  return draftMessage({ name, eventType, eventTitle: eventTitle ?? '', daysUntil, turning });
 }

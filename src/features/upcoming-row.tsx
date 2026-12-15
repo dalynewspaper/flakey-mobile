@@ -1,4 +1,3 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -6,11 +5,11 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { describeDaysUntil, getNextOccurrence } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
-import { draftMessage } from '@/lib/whatsapp';
 import { DaysBadge, Row, Text } from '@/ui';
+import { ChatIcon } from '@/ui/icons';
 
 import type { UpcomingEvent } from './data';
-import { openWhatsApp } from './whatsapp';
+import { draftFor, sendMessage } from './messaging';
 
 /** Calendar-leaf tile: the day in serif, the month in small caps. */
 function DateTile({ date }: { date: Date }) {
@@ -34,7 +33,10 @@ function DateTile({ date }: { date: Date }) {
   );
 }
 
-/** Set `messageable` to show a WhatsApp button for dates tied to a person. */
+/**
+ * Set `messageable` to show a Message button for dates tied to a person.
+ * Skipped for today and tomorrow, where Today's big card already has one.
+ */
 export function UpcomingRow({ event, messageable }: { event: UpcomingEvent; messageable?: boolean }) {
   const router = useRouter();
   const t = useTheme();
@@ -49,12 +51,22 @@ export function UpcomingRow({ event, messageable }: { event: UpcomingEvent; mess
       subtitle={[who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined}
       trailing={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-          {messageable && who ? (
+          {messageable && who && event.daysUntil > 1 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Message ${who} on WhatsApp`}
+              accessibilityLabel={`Message ${who}`}
               hitSlop={8}
-              onPress={() => openWhatsApp(draftMessage(who, { eventType: event.event_type, daysUntil: event.daysUntil }))}
+              onPress={() =>
+                sendMessage(
+                  draftFor({
+                    personName: who,
+                    eventType: event.event_type,
+                    eventTitle: event.title,
+                    daysUntil: event.daysUntil,
+                    birthday: event.person?.birthday,
+                  }),
+                )
+              }
               style={({ pressed }) => ({
                 width: 36,
                 height: 36,
@@ -65,7 +77,7 @@ export function UpcomingRow({ event, messageable }: { event: UpcomingEvent; mess
                 justifyContent: 'center',
                 opacity: pressed ? 0.6 : 1,
               })}>
-              <FontAwesome name="whatsapp" size={18} color={t.textStrong} />
+              <ChatIcon color={t.textStrong} />
             </Pressable>
           ) : null}
           <DaysBadge days={event.daysUntil} label={describeDaysUntil(event.daysUntil)} />

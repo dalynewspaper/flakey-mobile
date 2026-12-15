@@ -6,11 +6,10 @@ import { Spacing } from '@/constants/theme';
 import { AskBirthdayButton } from '@/features/ask-birthday';
 import { sortUpcoming, useEvents, usePerson } from '@/features/data';
 import { UpcomingRow } from '@/features/upcoming-row';
-import { openWhatsApp } from '@/features/whatsapp';
+import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { formatLongDate, getNextOccurrence, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
-import { draftMessage } from '@/lib/whatsapp';
 import { Avatar, Button, Card, Divider, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
 
 export default function PersonScreen() {
@@ -67,12 +66,20 @@ export default function PersonScreen() {
         </View>
 
         <Button
-          title="Message on WhatsApp"
+          title={`Message ${name}`}
           variant="secondary"
           onPress={() => {
             const next = dates[0];
-            const soon = next && next.daysUntil <= 7 ? { eventType: next.event_type, daysUntil: next.daysUntil } : undefined;
-            openWhatsApp(draftMessage(name, soon));
+            const soon = next && next.daysUntil <= 7 ? next : undefined;
+            sendMessage(
+              draftFor({
+                personName: name,
+                eventType: soon?.event_type,
+                eventTitle: soon?.title,
+                daysUntil: soon?.daysUntil,
+                birthday: p.birthday,
+              }),
+            );
           }}
         />
 

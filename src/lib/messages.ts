@@ -5,20 +5,16 @@ import type { EventType } from './dates';
  * "Message" from a reminder is one tap plus a contact. Pure for testing.
  */
 
-const OCCASION: Partial<Record<EventType, string>> = {
-  birthday: 'birthday',
-  anniversary: 'anniversary',
-  christmas: 'Christmas',
-  mothers_day: "Mother's Day",
-  fathers_day: "Father's Day",
-  valentines: "Valentine's Day",
-};
-
 /** Picks a variant deterministically, so the same reminder always shows the same draft. */
 function pick<T>(options: T[], seed: string): T {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return options[h % options.length];
+}
+
+/** No occasion (e.g. "Message" on a profile): a simple check-in. */
+export function checkInMessage(name: string): string {
+  return `Hi ${name}, thinking of you. How are you doing?`;
 }
 
 export function draftMessage({
@@ -53,19 +49,20 @@ export function draftMessage({
         ) + milestone
       );
     }
-    if (daysUntil === 1) return `${name}, it's your birthday tomorrow! Any plans? Hope it's a great one.${milestone}`;
-    return `${name}, your birthday's coming up! Are you doing anything to celebrate?`;
+    const when = daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`;
+    return `Hi ${name}! Your birthday is ${when}. Any plans?${milestone}`;
   }
 
-  const occasion = OCCASION[eventType];
-  if (eventType === 'anniversary') {
-    return daysUntil <= 0 ? `Happy anniversary, ${name}! ❤️` : `Happy early anniversary, ${name}! ❤️`;
+  if (daysUntil > 0) {
+    // Before other occasions there's nothing to wish yet: just check in.
+    return checkInMessage(name);
   }
-  if (occasion) {
-    return daysUntil <= 0 ? `Happy ${occasion}, ${name}! Thinking of you today.` : `Happy early ${occasion}, ${name}!`;
-  }
-  // Custom dates: keep it open-ended.
-  return daysUntil <= 0 ? `Thinking of you today, ${name}. ${eventTitle}!` : `Hey ${name}, ${eventTitle} is coming up. Thinking of you!`;
+  if (eventType === 'anniversary') return `Happy anniversary, ${name}! ❤️`;
+  if (eventType === 'mothers_day') return `Happy Mother's Day, ${name}! Thank you for everything.`;
+  if (eventType === 'fathers_day') return `Happy Father's Day, ${name}! Thank you for everything.`;
+  if (eventType === 'christmas') return `Merry Christmas, ${name}! Hope you have a lovely day.`;
+  if (eventType === 'valentines') return `Happy Valentine's Day, ${name} ❤️`;
+  return `Thinking of you today, ${name}. ${eventTitle}!`;
 }
 
 /** The ask-for-their-birthday message. Same wording as the web app. */
@@ -80,4 +77,9 @@ export const WEB_APP_URL = 'https://flakey.app';
 
 export function birthdayRequestLink(name: string, token: string): string {
   return `${WEB_APP_URL}/birthday-request/${encodeURIComponent(name)}?t=${encodeURIComponent(token)}`;
+}
+
+/** Opens WhatsApp itself (not the wa.me web page) with the text filled in; WhatsApp then asks which chat. */
+export function whatsappAppUrl(text: string): string {
+  return `whatsapp://send?text=${encodeURIComponent(text)}`;
 }
