@@ -63,6 +63,27 @@
             "image": "./assets/images/splash-icon-dark.png"
           }
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "UpcomingDates",
+              "displayName": "Coming up",
+              "description": "The birthdays and key dates coming up next.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular",
+                  "accessoryInline",
+                  "accessoryCircular"
+                ]
+              }
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

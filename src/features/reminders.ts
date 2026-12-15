@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 
 import { getPersonDisplayName } from '@/lib/people';
 import { syncLocalReminders, type ReminderEvent } from '@/lib/localReminders';
+import { updateWidgets } from '@/widgets';
 
 import { useEvents, type FlakeyEvent } from './data';
 
@@ -17,14 +18,19 @@ export function toReminderEvents(events: FlakeyEvent[] | undefined): ReminderEve
   }));
 }
 
-/** Re-plans on-device reminders whenever dates change and each time the app comes to the foreground. */
+/**
+ * Re-plans on-device reminders and refreshes the home screen widget whenever
+ * dates change and each time the app comes to the foreground.
+ */
 export function useLocalReminderSync() {
   const events = useEvents();
   const data = events.data;
 
   useEffect(() => {
     if (!data) return;
-    syncLocalReminders(toReminderEvents(data)).catch((e) => console.warn('Reminder sync failed', e));
+    const events = toReminderEvents(data);
+    syncLocalReminders(events).catch((e) => console.warn('Reminder sync failed', e));
+    updateWidgets(events.map((e) => ({ ...e, event_type: e.event_type ?? 'custom' })));
   }, [data]);
 
   useEffect(() => {
