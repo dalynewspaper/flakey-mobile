@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { toDateOnly } from '../dates';
-import { DIGEST_HOUR, laterTime, planReminders, planWeeklyDigests, reminderTitle, REMINDER_HOUR, tierFor, type ReminderEvent } from '../reminderPlan';
+import {
+  DIGEST_HOUR,
+  laterTime,
+  planReminders,
+  planWeeklyDigests,
+  reminderTitle,
+  REMINDER_HOUR,
+  tierFor,
+  type ReminderEvent,
+} from '../reminderPlan';
 
 const at = (y: number, m: number, d: number, h = 8) => new Date(y, m - 1, d, h, 0, 0);
 const event = (over: Partial<ReminderEvent> = {}): ReminderEvent => ({
@@ -33,7 +42,10 @@ describe('planReminders', () => {
 
   it('skips reminders already in the past and fires the same day before 9am', () => {
     const plan = planReminders([event()], at(2026, 3, 19, 8)).filter((p) => p.fireAt.getFullYear() === 2026);
-    assert.deepEqual(plan.map((p) => p.daysBefore), [1, 0]);
+    assert.deepEqual(
+      plan.map((p) => p.daysBefore),
+      [1, 0],
+    );
   });
 
   it('rolls yearly dates into next year once this year has passed', () => {
@@ -49,7 +61,9 @@ describe('planReminders', () => {
   });
 
   it('ignores undated events, sorts soonest first and respects the cap', () => {
-    const events = Array.from({ length: 30 }, (_, i) => event({ id: `e${i}`, date_value: `2000-${String((i % 12) + 1).padStart(2, '0')}-15` }));
+    const events = Array.from({ length: 30 }, (_, i) =>
+      event({ id: `e${i}`, date_value: `2000-${String((i % 12) + 1).padStart(2, '0')}-15` }),
+    );
     events.push(event({ id: 'none', date_value: null }));
     const plan = planReminders(events, at(2026, 1, 1), 60);
     assert.equal(plan.length, 60);
@@ -87,10 +101,21 @@ describe('reminder cadence', () => {
   it('gives the inner circle five reminders and everyone else two', () => {
     const close = planReminders([event({ relationship: 'partner' })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
     const friend = planReminders([event({ relationship: 'friend' })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
-    const noOne = planReminders([event({ relationship: null, personName: null })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
-    assert.deepEqual(close.map((p) => p.daysBefore), [30, 10, 3, 1, 0]);
-    assert.deepEqual(friend.map((p) => p.daysBefore), [1, 0]);
-    assert.deepEqual(noOne.map((p) => p.daysBefore), [1, 0]);
+    const noOne = planReminders([event({ relationship: null, personName: null })], at(2026, 1, 1)).filter(
+      (p) => p.fireAt.getFullYear() === 2026,
+    );
+    assert.deepEqual(
+      close.map((p) => p.daysBefore),
+      [30, 10, 3, 1, 0],
+    );
+    assert.deepEqual(
+      friend.map((p) => p.daysBefore),
+      [1, 0],
+    );
+    assert.deepEqual(
+      noOne.map((p) => p.daysBefore),
+      [1, 0],
+    );
   });
   it('classifies relationships', () => {
     assert.equal(tierFor('child'), 'close');

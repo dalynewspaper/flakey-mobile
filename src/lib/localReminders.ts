@@ -52,7 +52,9 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
   const digests = planWeeklyDigests(events);
   const signature =
     'v4\n' +
-    [...plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`), ...digests.map((d) => `${d.id}@${d.fireAt.getTime()}|${d.body}`)].join('\n');
+    [...plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`), ...digests.map((d) => `${d.id}@${d.fireAt.getTime()}|${d.body}`)].join(
+      '\n',
+    );
   const previous = await AsyncStorage.getItem(SIGNATURE_KEY);
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(ID_PREFIX));

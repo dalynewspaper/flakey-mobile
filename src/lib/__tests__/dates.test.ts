@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildAutoDates, suggestEventTypes } from '../autoDates';
-import { birthdayFor, EVENT_TYPE_META, getDaysUntil, toDateOnly, upcomingAge } from '../dates';
+import { birthdayFor, EVENT_TYPE_META, getDaysUntil, isBirthYearUnknown, toDateOnly, upcomingAge, withUnknownYear } from '../dates';
 import { getPersonDisplayName, resolveAvatarUri } from '../people';
 
 const shift = (days: number) => {
@@ -20,8 +20,11 @@ describe('dates', () => {
     assert.equal(getDaysUntil(toDateOnly(shift(-1)), 'exact_date'), -1);
   });
 
-  it('treats 1900 (web "year not shared") as unknown', () => {
+  it('treats 1904 and earlier as an unknown birth year', () => {
+    assert.equal(upcomingAge('1904-02-29'), null);
     assert.equal(upcomingAge('1900-09-10'), null);
+    assert.equal(isBirthYearUnknown('1905-01-01'), false);
+    assert.equal(withUnknownYear('2026-02-28'), '1904-02-28');
   });
 
   it('uses the birthday date when the profile field is empty', () => {
@@ -30,9 +33,9 @@ describe('dates', () => {
     assert.equal(birthdayFor({ event_type: 'anniversary', date_value: '2010-06-01', person: { birthday: null } }), null);
   });
 
-  it('treats a current-year birthday as unknown birth year', () => {
-    assert.equal(upcomingAge(`${new Date().getFullYear()}-06-01`), null);
+  it('gives real ages, including for babies born this year', () => {
     assert.ok((upcomingAge('1990-06-01') ?? 0) >= 36);
+    assert.ok((upcomingAge(`${new Date().getFullYear()}-01-01`) ?? 0) >= 1);
   });
 
   it('puts holidays on the right Sunday', () => {
@@ -64,10 +67,27 @@ describe('people', () => {
 
 describe('suggestEventTypes', () => {
   it('fits the relationship and skips what they already have', () => {
-    assert.deepEqual(suggestEventTypes({ firstName: 'Alex', relationshipType: 'partner' }, ['birthday']).suggested, ['anniversary', 'valentines', 'christmas']);
-    assert.deepEqual(suggestEventTypes({ firstName: 'Mam', relationshipType: 'parent' }).suggested, ['birthday', 'mothers_day', 'christmas']);
-    assert.deepEqual(suggestEventTypes({ firstName: 'Da', relationshipType: 'parent' }).suggested, ['birthday', 'fathers_day', 'christmas']);
-    assert.deepEqual(suggestEventTypes({ firstName: 'Pat', relationshipType: 'parent' }).suggested, ['birthday', 'mothers_day', 'fathers_day', 'christmas']);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Alex', relationshipType: 'partner' }, ['birthday']).suggested, [
+      'anniversary',
+      'valentines',
+      'christmas',
+    ]);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Mam', relationshipType: 'parent' }).suggested, [
+      'birthday',
+      'mothers_day',
+      'christmas',
+    ]);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Da', relationshipType: 'parent' }).suggested, [
+      'birthday',
+      'fathers_day',
+      'christmas',
+    ]);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Pat', relationshipType: 'parent' }).suggested, [
+      'birthday',
+      'mothers_day',
+      'fathers_day',
+      'christmas',
+    ]);
     assert.deepEqual(suggestEventTypes({ firstName: 'Rory', relationshipType: 'friend' }, ['birthday']).suggested, ['custom']);
   });
   it('keeps everything else under More', () => {

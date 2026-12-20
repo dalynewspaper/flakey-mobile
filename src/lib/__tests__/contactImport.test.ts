@@ -10,11 +10,11 @@ describe('contactDateToIso', () => {
   it('uses the real year when known and 1-based months', () => {
     assert.deepEqual(contactDateToIso({ year: 1990, month: 3, day: 20 }, now), { iso: '1990-03-20', yearKnown: true });
   });
-  it('stores an unknown year as the current year, like the web wizard', () => {
-    assert.deepEqual(contactDateToIso({ month: 7, day: 4 }, now), { iso: '2026-07-04', yearKnown: false });
+  it('stores an unknown year as 1904, shared with the web app', () => {
+    assert.deepEqual(contactDateToIso({ month: 7, day: 4 }, now), { iso: '1904-07-04', yearKnown: false });
   });
-  it('moves an unknown-year Feb 29 to the next leap year', () => {
-    assert.deepEqual(contactDateToIso({ month: 2, day: 29 }, now), { iso: '2028-02-29', yearKnown: false });
+  it('keeps an unknown-year Feb 29 (1904 is a leap year)', () => {
+    assert.deepEqual(contactDateToIso({ month: 2, day: 29 }, now), { iso: '1904-02-29', yearKnown: false });
   });
   it('rejects impossible dates and nonsense years', () => {
     assert.equal(contactDateToIso({ year: 1990, month: 4, day: 31 }, now), null);
@@ -25,7 +25,13 @@ describe('contactDateToIso', () => {
 
 describe('scanContacts', () => {
   const contacts: RawContact[] = [
-    { id: '1', givenName: 'Sarah', familyName: 'Jenkins', birthday: { year: 1991, month: 12, day: 23 }, phones: [{ label: 'mobile', number: '+353 87 111 2222' }] },
+    {
+      id: '1',
+      givenName: 'Sarah',
+      familyName: 'Jenkins',
+      birthday: { year: 1991, month: 12, day: 23 },
+      phones: [{ label: 'mobile', number: '+353 87 111 2222' }],
+    },
     { id: '2', givenName: 'Leo', birthday: null, dates: [{ label: 'birthday', date: { month: 1, day: 23 } }] },
     { id: '3', givenName: 'Marcus', birthday: null },
     { id: '4', givenName: 'Mum', birthday: { year: 1958, month: 12, day: 16 } },
@@ -40,8 +46,8 @@ describe('scanContacts', () => {
       scan.candidates.map((c) => [c.firstName, c.lastName, c.birthday]),
       [
         ['Sarah', 'Jenkins', '1991-12-23'],
-        ['Dr. Ada', null, '2026-01-02'],
-        ['Leo', null, '2026-01-23'],
+        ['Dr. Ada', null, '1904-01-02'],
+        ['Leo', null, '1904-01-23'],
       ],
     );
     assert.equal(scan.alreadyAdded, 1);
@@ -52,8 +58,14 @@ describe('scanContacts', () => {
 
   it('matches existing people case-insensitively and by nickname', () => {
     const scan = scanContacts(
-      [{ id: '1', givenName: 'sarah', familyName: 'JENKINS', birthday: { month: 1, day: 1 } }, { id: '2', givenName: 'Bex', birthday: { month: 2, day: 2 } }],
-      [{ first_name: 'Sarah', last_name: 'Jenkins', nickname: null }, { first_name: 'Rebecca', last_name: null, nickname: 'Bex' }],
+      [
+        { id: '1', givenName: 'sarah', familyName: 'JENKINS', birthday: { month: 1, day: 1 } },
+        { id: '2', givenName: 'Bex', birthday: { month: 2, day: 2 } },
+      ],
+      [
+        { first_name: 'Sarah', last_name: 'Jenkins', nickname: null },
+        { first_name: 'Rebecca', last_name: null, nickname: 'Bex' },
+      ],
       now,
     );
     assert.equal(scan.candidates.length, 0);
@@ -73,7 +85,7 @@ describe('contactToPrefill and matchContactsByName', () => {
     assert.deepEqual(contactToPrefill(rory, now), {
       firstName: 'Rory',
       lastName: 'Byrne',
-      birthday: '2026-03-09',
+      birthday: '1904-03-09',
       yearKnown: false,
       phone: '+353865550101',
     });
@@ -81,8 +93,14 @@ describe('contactToPrefill and matchContactsByName', () => {
   });
   it('finds contacts as you type, best-filled first', () => {
     const plain: RawContact = { id: 'p', givenName: 'Rorie' };
-    assert.deepEqual(matchContactsByName([plain, rory, { id: 'z', givenName: 'Zoe' }], 'ror').map((c) => c.id), ['r', 'p']);
-    assert.deepEqual(matchContactsByName([rory], 'rory byr').map((c) => c.id), ['r']);
+    assert.deepEqual(
+      matchContactsByName([plain, rory, { id: 'z', givenName: 'Zoe' }], 'ror').map((c) => c.id),
+      ['r', 'p'],
+    );
+    assert.deepEqual(
+      matchContactsByName([rory], 'rory byr').map((c) => c.id),
+      ['r'],
+    );
     assert.deepEqual(matchContactsByName([rory], 'r'), []);
   });
 });

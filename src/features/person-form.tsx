@@ -4,7 +4,7 @@ import { Alert, Platform, Switch, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { contactToPrefill, matchContactsByName, type RawContact } from '@/lib/contactImport';
-import { formatDayMonth, parseDateOnly, toDateOnly } from '@/lib/dates';
+import { formatDayMonth, isBirthYearUnknown, parseDateOnly, withUnknownYear } from '@/lib/dates';
 import { RELATIONSHIP_OPTIONS, type RelationshipType } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
 import { contactsNamed, pickContact } from '@/lib/phoneContacts';
@@ -39,7 +39,7 @@ export function PersonForm({
 }) {
   const t = useTheme();
   const initialBirthday = initial?.birthday ?? null;
-  const initialYearKnown = initialBirthday ? parseDateOnly(initialBirthday).getFullYear() < new Date().getFullYear() - 1 : true;
+  const initialYearKnown = initialBirthday ? !isBirthYearUnknown(initialBirthday) : true;
 
   const [firstName, setFirstName] = useState(initial?.firstName ?? '');
   const [relationshipType, setRelationshipType] = useState<RelationshipType>(initial?.relationshipType ?? 'friend');
@@ -103,13 +103,7 @@ export function PersonForm({
       setNameError('Add a name so you know who this is.');
       return;
     }
-    let birthdayValue = birthday;
-    if (birthday && !yearKnown) {
-      const d = parseDateOnly(birthday);
-      const moved = new Date(new Date().getFullYear(), d.getMonth(), d.getDate());
-      // 29 February doesn't exist this year: keep the stored (leap) year rather than slipping to 1 March.
-      birthdayValue = moved.getDate() === d.getDate() ? toDateOnly(moved) : birthday;
-    }
+    const birthdayValue = birthday && !yearKnown ? withUnknownYear(birthday) : birthday;
     onSubmit({
       firstName: firstName.trim(),
       relationshipType,

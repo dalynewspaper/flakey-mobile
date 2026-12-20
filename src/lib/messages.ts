@@ -93,7 +93,13 @@ export function composeOptions(personalised: string[] | null | undefined, templa
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of [...(personalised ?? []), template]) {
-    const text = typeof raw === 'string' ? raw.trim().replace(/^["“]|["”]$/g, '').trim() : '';
+    const text =
+      typeof raw === 'string'
+        ? raw
+            .trim()
+            .replace(/^["“]|["”]$/g, '')
+            .trim()
+        : '';
     const key = text.toLocaleLowerCase();
     if (!text || text.length > 600 || seen.has(key)) continue;
     seen.add(key);

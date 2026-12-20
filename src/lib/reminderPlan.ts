@@ -94,7 +94,8 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
     const first = nextOccurrenceFrom(e.date_value, e.date_type, now);
     // For yearly dates also plan the following year, so "30 days before"
     // reminders for an occurrence just after today's are still covered.
-    const occurrences = e.date_type === 'recurring_annual' ? [first, new Date(first.getFullYear() + 1, first.getMonth(), first.getDate())] : [first];
+    const occurrences =
+      e.date_type === 'recurring_annual' ? [first, new Date(first.getFullYear() + 1, first.getMonth(), first.getDate())] : [first];
     for (const occurrence of occurrences) {
       for (const daysBefore of TIER_OFFSETS[tierFor(e.relationship)]) {
         const fireAt = new Date(occurrence.getFullYear(), occurrence.getMonth(), occurrence.getDate() - daysBefore, REMINDER_HOUR, 0, 0);

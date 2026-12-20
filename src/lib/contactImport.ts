@@ -1,4 +1,4 @@
-import { toDateOnly } from './dates';
+import { toDateOnly, UNKNOWN_BIRTH_YEAR } from './dates';
 import { pickContactPhone } from './phone';
 
 /**
@@ -61,29 +61,14 @@ function daysUntilYearly(month: number, day: number, now: Date): number {
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const nameKey = (first: string, last: string | null) => `${first} ${last ?? ''}`.trim().toLocaleLowerCase();
 
-function isLeap(year: number) {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-}
-
-/**
- * The web wizard stores an unknown birth year as the current year. Feb 29 has
- * no such date in most years, so it gets the next leap year instead: still
- * recent enough that the app treats the year as unknown.
- */
-function placeholderYear(month: number, day: number, now: Date): number {
-  let year = now.getFullYear();
-  if (month === 2 && day === 29) while (!isLeap(year)) year++;
-  return year;
-}
-
 /** Validates a contact date and returns yyyy-MM-dd, or null if it isn't a real date. */
 export function contactDateToIso(date: ContactDateLike, now: Date = new Date()): { iso: string; yearKnown: boolean } | null {
   const month = Number(date.month);
   const day = Number(date.day);
   const rawYear = date.year == null ? null : Number(date.year);
-  const yearKnown = rawYear != null && Number.isInteger(rawYear) && rawYear >= 1900 && rawYear <= now.getFullYear();
+  const yearKnown = rawYear != null && Number.isInteger(rawYear) && rawYear > UNKNOWN_BIRTH_YEAR && rawYear <= now.getFullYear();
   if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1) return null;
-  const year = yearKnown ? rawYear! : placeholderYear(month, day, now);
+  const year = yearKnown ? rawYear! : UNKNOWN_BIRTH_YEAR;
   const d = new Date(year, month - 1, day);
   if (d.getMonth() !== month - 1 || d.getDate() !== day) return null; // e.g. 31 April
   return { iso: toDateOnly(d), yearKnown };

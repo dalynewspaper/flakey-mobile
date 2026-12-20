@@ -20,9 +20,18 @@ describe('draftMessage', () => {
   });
 
   it('adapts to tomorrow and to other occasions', () => {
-    assert.equal(draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 1 }), 'Hi Sam! Your birthday is tomorrow. Any plans?');
-    assert.equal(draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 5 }), 'Hi Sam! Your birthday is in 5 days. Any plans?');
-    assert.equal(draftMessage({ name: 'Mum', eventType: 'mothers_day', eventTitle: '', daysUntil: 0 }), "Happy Mother's Day, Mum! Thank you for everything.");
+    assert.equal(
+      draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 1 }),
+      'Hi Sam! Your birthday is tomorrow. Any plans?',
+    );
+    assert.equal(
+      draftMessage({ name: 'Sam', eventType: 'birthday', eventTitle: '', daysUntil: 5 }),
+      'Hi Sam! Your birthday is in 5 days. Any plans?',
+    );
+    assert.equal(
+      draftMessage({ name: 'Mum', eventType: 'mothers_day', eventTitle: '', daysUntil: 0 }),
+      "Happy Mother's Day, Mum! Thank you for everything.",
+    );
     assert.equal(draftMessage({ name: 'Alex', eventType: 'christmas', eventTitle: '', daysUntil: 3 }), checkInMessage('Alex'));
     assert.match(draftMessage({ name: 'Jo', eventType: 'custom', eventTitle: 'Moving day', daysUntil: 0 }), /Moving day/);
   });
