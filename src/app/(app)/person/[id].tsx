@@ -5,7 +5,7 @@ import { Alert, Pressable, Switch, TextInput, View } from 'react-native';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { AskBirthdayButton } from '@/features/ask-birthday';
 import { sortUpcoming, useEvents, usePerson, useSetRemindersMuted, useUpdatePerson, type UpcomingEvent } from '@/features/data';
-import { callPhone, draftFor, sendMessage } from '@/features/messaging';
+import { callPhone, openComposer } from '@/features/messaging';
 import { MomentCard } from '@/features/moment-card';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,10 +45,7 @@ export default function PersonScreen() {
 
   const message = () => {
     const soon = next && next.daysUntil <= 7 ? next : undefined;
-    sendMessage(
-      draftFor({ personName: name, eventType: soon?.event_type, eventTitle: soon?.title, daysUntil: soon?.daysUntil, birthday: p.birthday }),
-      p.phone,
-    );
+    openComposer(router, { personId: p.id, eventId: soon?.id });
   };
 
   const addDate = () => router.push({ pathname: '/date/edit', params: { personId: p.id } });

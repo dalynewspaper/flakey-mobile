@@ -486,3 +486,34 @@ export function useDismissBirthdayRequest() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['birthday_requests'] }),
   });
 }
+
+// ---------- Personalised message drafts ----------
+
+/**
+ * Up to three short, personal drafts from the `draft-message` backend function,
+ * written from the person's notes, relationship and the occasion. Any failure
+ * (offline, not deployed, limit reached) resolves to [] so the composer falls
+ * back to the simple template: drafting never blocks sending.
+ */
+export function useMessageDrafts(personId: string | undefined, eventId: string | undefined) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['message-drafts', personId, eventId ?? null],
+    enabled: !!userId && !!personId,
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+    queryFn: async (): Promise<string[]> => {
+      try {
+        const { data, error } = await supabase.functions.invoke('draft-message', {
+          body: { person_id: personId, event_id: eventId ?? null },
+        });
+        if (error) return [];
+        const drafts = (data as { drafts?: unknown } | null)?.drafts;
+        return Array.isArray(drafts) ? drafts.filter((d): d is string => typeof d === 'string') : [];
+      } catch {
+        return [];
+      }
+    },
+  });
+}

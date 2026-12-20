@@ -1,3 +1,4 @@
+import type { useRouter } from 'expo-router';
 import { Alert, Linking, Platform, Share } from 'react-native';
 
 import { upcomingAge, type EventType } from '@/lib/dates';
@@ -60,4 +61,14 @@ export function draftFor({
   if (!eventType || daysUntil === undefined) return checkInMessage(name);
   const turning = eventType === 'birthday' && birthday ? upcomingAge(birthday) : null;
   return draftMessage({ name, eventType, eventTitle: eventTitle ?? '', daysUntil, turning });
+}
+
+type AppRouter = ReturnType<typeof useRouter>;
+
+/** Opens the message composer for a person, and optionally the occasion it's for. */
+export function openComposer(router: AppRouter, { personId, eventId }: { personId?: string | null; eventId?: string | null }) {
+  const params: { personId?: string; eventId?: string } = {};
+  if (personId) params.personId = personId;
+  if (eventId) params.eventId = eventId;
+  router.push({ pathname: '/message', params });
 }

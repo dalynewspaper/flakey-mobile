@@ -9,12 +9,13 @@ import { ACTION_LATER, ACTION_MESSAGE, REMINDER_CATEGORY } from '@/lib/localRemi
 import { laterTime } from '@/lib/reminderPlan';
 import { eventIdFromNotification } from '@/lib/push';
 
-import { draftFor, sendMessage } from './messaging';
+import { draftFor, openComposer, sendMessage } from './messaging';
 
 /**
  * Handles taps on reminders: the notification itself opens the key date,
- * "Message" opens the share sheet with a drafted note, "Remind me later"
- * re-schedules the same reminder for this evening.
+ * "Message" opens the composer for that person (or sends a simple note for a
+ * date with no one attached), "Remind me later" re-schedules the same
+ * reminder for this evening.
  * Web has no notifications: see reminder-taps.web.ts.
  */
 export function useReminderTapRouting() {
@@ -30,6 +31,11 @@ export function useReminderTapRouting() {
     const eventId = eventIdFromNotification(lastResponse);
 
     if (actionIdentifier === ACTION_MESSAGE) {
+      // For a person: the composer, with drafts written for them.
+      if (eventId && typeof data.person_name === 'string') {
+        openComposer(router, { eventId });
+        return;
+      }
       const text = draftFor({
         personName: typeof data.person_name === 'string' ? data.person_name : null,
         eventType: (typeof data.event_type === 'string' ? data.event_type : 'custom') as EventType,

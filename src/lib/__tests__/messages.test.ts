@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { askBirthdayMessage, birthdayRequestLink, checkInMessage, draftMessage, whatsappAppUrl } from '../messages';
+import { askBirthdayMessage, birthdayRequestLink, checkInMessage, composeOptions, draftMessage, whatsappAppUrl } from '../messages';
 
 describe('draftMessage', () => {
   it('wishes happy birthday on the day, the same way each time', () => {
@@ -42,5 +42,25 @@ describe('checkInMessage and WhatsApp link', () => {
   });
   it('opens the WhatsApp app with encoded text', () => {
     assert.equal(whatsappAppUrl("Hi Sam & co, it's 5?"), "whatsapp://send?text=Hi%20Sam%20%26%20co%2C%20it's%205%3F");
+  });
+});
+
+describe('composeOptions', () => {
+  const template = 'Happy birthday, Sarah!';
+  it('puts personalised drafts first and always keeps the template', () => {
+    assert.deepEqual(composeOptions(['  "Happy birthday Sarah! Hope the marathon training is going well."  ', 'Another one'], template), [
+      'Happy birthday Sarah! Hope the marathon training is going well.',
+      'Another one',
+      template,
+    ]);
+  });
+  it('falls back to the template alone, and drops duplicates and junk', () => {
+    assert.deepEqual(composeOptions(null, template), [template]);
+    assert.deepEqual(composeOptions(['', 'happy birthday, sarah!', 'x'.repeat(700)], template), [template]);
+  });
+  it('caps the list but never loses the template', () => {
+    const out = composeOptions(['a', 'b', 'c', 'd', 'e'], template, 3);
+    assert.equal(out.length, 3);
+    assert.equal(out[2], template);
   });
 });

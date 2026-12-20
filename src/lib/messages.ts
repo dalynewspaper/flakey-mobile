@@ -83,3 +83,23 @@ export function birthdayRequestLink(name: string, token: string): string {
 export function whatsappAppUrl(text: string): string {
   return `whatsapp://send?text=${encodeURIComponent(text)}`;
 }
+
+/**
+ * Options for the composer: personalised drafts first (when they've arrived),
+ * then the simple template as a dependable fallback. Trimmed, de-duplicated,
+ * and capped so the sheet stays short.
+ */
+export function composeOptions(personalised: string[] | null | undefined, template: string, max = 4): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of [...(personalised ?? []), template]) {
+    const text = typeof raw === 'string' ? raw.trim().replace(/^["“]|["”]$/g, '').trim() : '';
+    const key = text.toLocaleLowerCase();
+    if (!text || text.length > 600 || seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+    if (out.length >= max) break;
+  }
+  if (!out.includes(template.trim()) && template.trim()) out[out.length - 1] = template.trim();
+  return out;
+}

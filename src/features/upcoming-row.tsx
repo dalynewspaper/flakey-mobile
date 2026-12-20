@@ -9,7 +9,7 @@ import { DaysBadge, Row, Text } from '@/ui';
 import { ChatIcon } from '@/ui/icons';
 
 import type { UpcomingEvent } from './data';
-import { draftFor, sendMessage } from './messaging';
+import { openComposer } from './messaging';
 
 /** Calendar-leaf tile: the day in serif, the month in small caps. */
 function DateTile({ date }: { date: Date }) {
@@ -88,16 +88,7 @@ export function UpcomingRow({ event, messageable, onPerson }: { event: UpcomingE
             accessibilityLabel={`Message ${who}`}
             hitSlop={8}
             onPress={() =>
-              sendMessage(
-                draftFor({
-                  personName: who,
-                  eventType: event.event_type,
-                  eventTitle: event.title,
-                  daysUntil: event.daysUntil,
-                  birthday: event.person?.birthday,
-                }),
-                event.person?.phone,
-              )
+              openComposer(router, { personId: event.person_id, eventId: event.id })
             }
             style={({ pressed }) => ({
               width: 36,

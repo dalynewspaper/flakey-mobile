@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -7,7 +8,7 @@ import { getPersonDisplayName } from '@/lib/people';
 import { Button, Card, Em, Text } from '@/ui';
 
 import type { UpcomingEvent } from './data';
-import { draftFor, sendMessage } from './messaging';
+import { openComposer } from './messaging';
 
 /**
  * The day itself (or the day before): one big line and a Message button with
@@ -15,22 +16,14 @@ import { draftFor, sendMessage } from './messaging';
  */
 export function MomentCard({ event }: { event: UpcomingEvent }) {
   const t = useTheme();
+  const router = useRouter();
   const name = event.person ? getPersonDisplayName(event.person) : null;
   const isToday = event.daysUntil === 0;
   const turning = event.event_type === 'birthday' && event.person?.birthday ? upcomingAge(event.person.birthday) : null;
   const what = event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label.toLowerCase();
 
   const send = () =>
-    sendMessage(
-      draftFor({
-        personName: name,
-        eventType: event.event_type,
-        eventTitle: event.title,
-        daysUntil: event.daysUntil,
-        birthday: event.person?.birthday,
-      }),
-      event.person?.phone,
-    );
+    openComposer(router, { personId: event.person_id, eventId: event.id });
 
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>

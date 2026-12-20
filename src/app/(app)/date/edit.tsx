@@ -4,10 +4,10 @@ import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useDeleteEvent, useEvent, useEvents, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
-import { draftFor, sendMessage } from '@/features/messaging';
+import { openComposer } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { suggestEventTypes } from '@/lib/autoDates';
-import { EVENT_TYPE_META, getDaysUntil, type DateType, type EventType } from '@/lib/dates';
+import { EVENT_TYPE_META, type DateType, type EventType } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
@@ -111,16 +111,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
             title={`Message ${getPersonDisplayName(event.person)}`}
             variant="accent"
             onPress={() =>
-              sendMessage(
-                draftFor({
-                  personName: getPersonDisplayName(event.person),
-                  eventType: event.event_type,
-                  eventTitle: event.title,
-                  daysUntil: getDaysUntil(event.date_value!, event.date_type),
-                  birthday: event.person?.birthday,
-                }),
-                event.person?.phone,
-              )
+              openComposer(router, { personId: event.person_id, eventId: event.id })
             }
           />
         ) : null}
