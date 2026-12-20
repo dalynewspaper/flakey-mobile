@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { EVENT_TYPE_META, upcomingAge } from '@/lib/dates';
+import { birthdayFor, EVENT_TYPE_META, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, Card, Em, Text } from '@/ui';
 
@@ -19,7 +19,8 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   const router = useRouter();
   const name = event.person ? getPersonDisplayName(event.person) : null;
   const isToday = event.daysUntil === 0;
-  const turning = event.event_type === 'birthday' && event.person?.birthday ? upcomingAge(event.person.birthday) : null;
+  const birthday = event.event_type === 'birthday' ? birthdayFor(event) : null;
+  const turning = birthday ? upcomingAge(birthday) : null;
   const what = event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label.toLowerCase();
 
   const send = () =>

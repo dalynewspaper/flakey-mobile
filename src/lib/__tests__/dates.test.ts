@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildAutoDates, suggestEventTypes } from '../autoDates';
-import { EVENT_TYPE_META, getDaysUntil, toDateOnly, upcomingAge } from '../dates';
+import { birthdayFor, EVENT_TYPE_META, getDaysUntil, toDateOnly, upcomingAge } from '../dates';
 import { getPersonDisplayName, resolveAvatarUri } from '../people';
 
 const shift = (days: number) => {
@@ -18,6 +18,16 @@ describe('dates', () => {
     assert.equal(getDaysUntil(`1985-${toDateOnly(shift(1)).slice(5)}`, 'recurring_annual'), 1);
     assert.ok(getDaysUntil(`1985-${toDateOnly(shift(-1)).slice(5)}`, 'recurring_annual') >= 364);
     assert.equal(getDaysUntil(toDateOnly(shift(-1)), 'exact_date'), -1);
+  });
+
+  it('treats 1900 (web "year not shared") as unknown', () => {
+    assert.equal(upcomingAge('1900-09-10'), null);
+  });
+
+  it('uses the birthday date when the profile field is empty', () => {
+    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-29', person: { birthday: null } }), '2017-12-29');
+    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-29', person: { birthday: '2017-12-30' } }), '2017-12-30');
+    assert.equal(birthdayFor({ event_type: 'anniversary', date_value: '2010-06-01', person: { birthday: null } }), null);
   });
 
   it('treats a current-year birthday as unknown birth year', () => {

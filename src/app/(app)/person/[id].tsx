@@ -9,7 +9,7 @@ import { callPhone, openComposer } from '@/features/messaging';
 import { MomentCard } from '@/features/moment-card';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
-import { EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
+import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
 import { describeCadence, tierFor } from '@/lib/reminderPlan';
@@ -41,6 +41,8 @@ export default function PersonScreen() {
   const p = person.data;
   const name = getPersonDisplayName(p);
   const next = dates[0];
+  // Some people have a birthday date but an empty birthday field (older web records).
+  const birthday = p.birthday ?? dates.find((e) => e.event_type === 'birthday')?.date_value ?? null;
   const muted = p.reminders_muted;
 
   const message = () => {
@@ -75,7 +77,7 @@ export default function PersonScreen() {
         </View>
 
         {/* 2. Next moment */}
-        {next && next.daysUntil <= 1 ? <MomentCard event={next} /> : <NextUpCard next={next} name={name} onAddDate={addDate} hasBirthday={!!p.birthday} />}
+        {next && next.daysUntil <= 1 ? <MomentCard event={next} /> : <NextUpCard next={next} name={name} onAddDate={addDate} hasBirthday={!!birthday} />}
 
         {/* 3. Actions */}
         {/* On the day (or the day before) the black card already has Message, so only Call remains here. */}
@@ -83,7 +85,7 @@ export default function PersonScreen() {
           {!(next && next.daysUntil <= 1) ? <Button title="Message" onPress={message} style={{ flex: 1 }} /> : null}
           {p.phone ? <Button title="Call" variant="secondary" onPress={() => callPhone(p.phone!)} style={{ flex: 1 }} /> : null}
         </View>
-        {!p.birthday ? <AskBirthdayButton name={name} phone={p.phone} /> : null}
+        {!birthday ? <AskBirthdayButton name={name} phone={p.phone} /> : null}
 
         {/* 4. Key dates */}
         <View style={{ gap: Spacing.sm }}>
@@ -105,10 +107,10 @@ export default function PersonScreen() {
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>About</SectionLabel>
           <Card style={{ paddingVertical: Spacing.xs }}>
-            {p.birthday ? <AboutRow label="Birthday" value={birthdayLine(p.birthday)} /> : null}
+            {birthday ? <AboutRow label="Birthday" value={birthdayLine(birthday)} /> : null}
             {p.phone ? (
               <>
-                {p.birthday ? <Divider /> : null}
+                {birthday ? <Divider /> : null}
                 <AboutRow label="Mobile" value={formatPhone(p.phone)} onPress={() => callPhone(p.phone!)} />
               </>
             ) : null}
@@ -118,7 +120,7 @@ export default function PersonScreen() {
                 <AboutRow label="Lives in" value={[p.location_city, p.location_country].filter(Boolean).join(', ')} />
               </>
             ) : null}
-            {p.birthday || p.phone || p.location_city ? <Divider /> : null}
+            {birthday || p.phone || p.location_city ? <Divider /> : null}
             <AboutRow label="In Flakey since" value={new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} />
           </Card>
           {/* Keyed on the saved note, so an edit made elsewhere resets the field. */}
@@ -191,7 +193,8 @@ function NextUpCard({
   }
   const what = next.event_type === 'custom' ? next.title : EVENT_TYPE_META[next.event_type].label;
   const when = getNextOccurrence(next.date_value!, next.date_type);
-  const turning = next.event_type === 'birthday' && next.person?.birthday ? upcomingAge(next.person.birthday) : null;
+  const nextBirthday = next.event_type === 'birthday' ? birthdayFor(next) : null;
+  const turning = nextBirthday ? upcomingAge(nextBirthday) : null;
   const soon = next.daysUntil <= 7;
   return (
     <Card style={{ gap: Spacing.xs, paddingVertical: Spacing.xl }}>

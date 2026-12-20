@@ -59,7 +59,8 @@ export function formatLongDate(date: Date): string {
  */
 export function upcomingAge(birthday: string): number | null {
   const born = parseDateOnly(birthday);
-  if (born.getFullYear() < 1900 || born.getFullYear() >= new Date().getFullYear() - 1) return null;
+  // 1900 is the web birthday-request form's "year not shared".
+  if (born.getFullYear() <= 1900 || born.getFullYear() >= new Date().getFullYear() - 1) return null;
   return getNextOccurrence(birthday, 'recurring_annual').getFullYear() - born.getFullYear();
 }
 
@@ -154,3 +155,11 @@ export const EVENT_TYPES_ORDER: EventType[] = [
   'valentines',
   'custom',
 ];
+
+/**
+ * The best birthday we know for a date's person: their profile's birthday, or
+ * the birthday date itself when the profile field was never filled in.
+ */
+export function birthdayFor(event: { event_type: EventType; date_value: string | null; person?: { birthday: string | null } | null }): string | null {
+  return event.person?.birthday ?? (event.event_type === 'birthday' ? event.date_value : null);
+}

@@ -7,7 +7,7 @@ import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useEvents, useMessageDrafts, usePerson } from '@/features/data';
 import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
-import { describeDaysUntil, EVENT_TYPE_META, getDaysUntil } from '@/lib/dates';
+import { birthdayFor, describeDaysUntil, EVENT_TYPE_META, getDaysUntil } from '@/lib/dates';
 import { composeOptions } from '@/lib/messages';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, Loading, Screen, SectionLabel, Text } from '@/ui';
@@ -37,7 +37,7 @@ export default function MessageScreen() {
   const daysUntil = event?.date_value ? getDaysUntil(event.date_value, event.date_type) : undefined;
 
   const template = p
-    ? draftFor({ personName: name, eventType: event?.event_type, eventTitle: event?.title, daysUntil, birthday: p.birthday })
+    ? draftFor({ personName: name, eventType: event?.event_type, eventTitle: event?.title, daysUntil, birthday: p.birthday ?? (event ? birthdayFor(event) : null) })
     : '';
   const options = composeOptions(drafts.data, template);
   const selected = options[Math.min(chosen, options.length - 1)] ?? template;
