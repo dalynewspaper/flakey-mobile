@@ -1,0 +1,65 @@
+name: Ship to TestFlight
+
+# Start it from the Actions tab (or the GitHub mobile app): Actions > Ship to TestFlight > Run workflow.
+# Builds the iOS app in Expo's cloud (EAS Build) and submits it to App Store Connect / TestFlight.
+#
+# One-time setup (all doable from a phone):
+#   1. expo.dev > Account settings > Access tokens: create a token, then add it here as the
+#      repository secret EXPO_TOKEN (GitHub > Settings > Secrets and variables > Actions).
+#   2. expo.dev > Project > Credentials > iOS: add an App Store Connect API key
+#      (created at appstoreconnect.apple.com > Users and Access > Integrations), so EAS can
+#      sign builds and submit them without an interactive Apple login.
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Submit to TestFlight after building
+        type: boolean
+        default: true
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check the Expo token is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see the setup notes at the top of this workflow)."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Typecheck and test before spending a build
+        run: |
+          cp .env.example .env
+          npm run typecheck
+          npm test
+
+      - name: Build on EAS and submit to TestFlight
+        run: |
+          if [ "${{ inputs.submit }}" = "true" ]; then
+            eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
+          else
+            eas build --platform ios --profile production --non-interactive --no-wait
+          fi

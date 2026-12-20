@@ -4,14 +4,23 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zdpsllzahesdidxcaghi.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpkcHNsbHphaGVzZGlkeGNhZ2hpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc2ODUxNjIsImV4cCI6MjA5MzI2MTE2Mn0.WyPZsC1484yHC7dVZlxLeUsmn4SW94HAxvuzWyN4LW0"
+      }
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal"
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal"
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
       "environment": "production"
     }

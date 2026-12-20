@@ -45,16 +45,20 @@ Checks: `npm run typecheck`, `npx expo lint` and `npm test`. All three run on ev
 
 ## Ship to TestFlight
 
-You need an Expo account and an Apple Developer account. From the repo root on your own computer:
+**From your phone (GitHub Actions):** Actions > **Ship to TestFlight** > Run workflow. It typechecks and tests, then builds in Expo's cloud and submits to TestFlight. One-time setup:
+
+1. expo.dev > Account settings > Access tokens: create a token and add it as the repository secret `EXPO_TOKEN` (GitHub > Settings > Secrets and variables > Actions).
+2. expo.dev > Project > Credentials > iOS: add an App Store Connect API key (appstoreconnect.apple.com > Users and Access > Integrations > App Store Connect API), so EAS can create signing credentials and submit without an interactive Apple login.
+
+**From a laptop:**
 
 ```bash
 npm install
 npx eas-cli@latest login
-npx eas-cli@latest init                 # first time only: links the project to Expo
 npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
-The first run asks you to sign in to Apple. EAS then creates the signing certificate, the provisioning profile and the App Store Connect app record (`app.flakey.ios`). It builds in the cloud, uploads to App Store Connect and increments the build number on each build. The build reaches TestFlight after Apple finishes processing, usually 10 to 30 minutes. `eas.json` holds the `development`, `preview` and `production` profiles.
+The public Supabase URL and key are set in `eas.json` (they're also in `.env.example`), so cloud builds connect to the same backend. Builds appear in TestFlight once Apple finishes processing, usually 10 to 30 minutes.
 
 ## Sign-in setup (one-time, in Supabase)
 
