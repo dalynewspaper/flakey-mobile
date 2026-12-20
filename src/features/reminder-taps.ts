@@ -61,6 +61,10 @@ export function useReminderTapRouting() {
       return;
     }
 
+    if (data.digest) {
+      router.navigate('/');
+      return;
+    }
     if (eventId) router.push({ pathname: '/date/edit', params: { id: eventId } });
   }, [lastResponse, router]);
 }

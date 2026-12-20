@@ -95,8 +95,8 @@ export default function WelcomeScreen() {
               A nudge, <Em>before</Em> it&apos;s too late.
             </Text>
             <Text muted>
-              At 9am, 30, 10, 3 and 1 days before each date, and on the day, with a message ready to send. They work even
-              offline.
+              Your closest people get reminders weeks ahead; everyone else the day before and on the day, with a message
+              ready to send. Plus a short Sunday look at the week ahead.
             </Text>
           </>
         ) : null}

@@ -1,14 +1,39 @@
 import { parseDateOnly, type DateType, type EventType } from './dates';
+import type { RelationshipType } from './people';
 
 /**
  * Pure planning for on-device reminders (no Expo imports, so it can be unit
  * tested in Node). Scheduling lives in localReminders.ts.
  */
 
-export const REMINDER_OFFSETS = [30, 10, 3, 1, 0] as const;
+/**
+ * Cadence: the inner circle get time to plan; everyone else a heads-up the day
+ * before and on the day. Fewer, better-timed notifications keep people from
+ * muting Flakey altogether.
+ */
+export type ReminderTier = 'close' | 'standard';
+export const CLOSE_RELATIONSHIPS: RelationshipType[] = ['partner', 'parent', 'sibling', 'child'];
+export const TIER_OFFSETS: Record<ReminderTier, readonly number[]> = {
+  close: [30, 10, 3, 1, 0],
+  standard: [1, 0],
+};
+/** Every offset in use (the server's email/WhatsApp job still sends all of these). */
+export const REMINDER_OFFSETS = TIER_OFFSETS.close;
 export const REMINDER_HOUR = 9; // 9am local time
-export const MAX_SCHEDULED = 60;
+export const DIGEST_WEEKDAY = 0; // Sunday
+export const DIGEST_HOUR = 18; // 6pm local time
+export const DIGEST_WEEKS = 4;
+export const MAX_SCHEDULED = 60; // iOS allows 64 pending; leaves room for the digests
 export const ID_PREFIX = 'flakey-reminder:';
+
+export function tierFor(relationship: RelationshipType | null | undefined): ReminderTier {
+  return relationship && CLOSE_RELATIONSHIPS.includes(relationship) ? 'close' : 'standard';
+}
+
+/** Plain-English cadence, for settings and a person's page. */
+export function describeCadence(tier: ReminderTier): string {
+  return tier === 'close' ? '30, 10, 3 and 1 days before each date, and on the day' : 'The day before each date, and on the day';
+}
 
 export interface ReminderEvent {
   id: string;
@@ -18,6 +43,8 @@ export interface ReminderEvent {
   event_type?: EventType;
   personName: string | null;
   personPhone?: string | null;
+  /** Who they are to you; decides how many reminders a date gets. No person = standard. */
+  relationship?: RelationshipType | null;
 }
 
 export interface PlannedReminder {
@@ -69,7 +96,7 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
     // reminders for an occurrence just after today's are still covered.
     const occurrences = e.date_type === 'recurring_annual' ? [first, new Date(first.getFullYear() + 1, first.getMonth(), first.getDate())] : [first];
     for (const occurrence of occurrences) {
-      for (const daysBefore of REMINDER_OFFSETS) {
+      for (const daysBefore of TIER_OFFSETS[tierFor(e.relationship)]) {
         const fireAt = new Date(occurrence.getFullYear(), occurrence.getMonth(), occurrence.getDate() - daysBefore, REMINDER_HOUR, 0, 0);
         if (fireAt <= now) continue;
         planned.push({
@@ -94,4 +121,55 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
 export function laterTime(now: Date = new Date()): Date {
   const evening = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 19, 0, 0);
   return now.getTime() < evening.getTime() - 30 * 60_000 ? evening : new Date(now.getTime() + 2 * 3_600_000);
+}
+
+export interface PlannedDigest {
+  id: string;
+  fireAt: Date;
+  title: string;
+  body: string;
+}
+
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/**
+ * Sunday-evening summaries of the week ahead (Monday to Sunday), for the next
+ * few weeks. Weeks with nothing on are skipped, so the digest never nags.
+ */
+export function planWeeklyDigests(events: ReminderEvent[], now: Date = new Date(), weeks = DIGEST_WEEKS): PlannedDigest[] {
+  const digests: PlannedDigest[] = [];
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const firstSunday = new Date(today);
+  firstSunday.setDate(today.getDate() + ((DIGEST_WEEKDAY - today.getDay() + 7) % 7));
+
+  for (let w = 0; w < weeks + 1 && digests.length < weeks; w++) {
+    const sunday = new Date(firstSunday.getFullYear(), firstSunday.getMonth(), firstSunday.getDate() + 7 * w);
+    const fireAt = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), DIGEST_HOUR, 0, 0);
+    if (fireAt <= now) continue;
+    const start = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 1);
+    const end = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 8);
+
+    const inWeek = events
+      .filter((e) => e.date_value)
+      .map((e) => ({ e, when: nextOccurrenceFrom(e.date_value!, e.date_type, start) }))
+      .filter(({ when }) => when >= start && when < end)
+      .sort((a, b) => a.when.getTime() - b.when.getTime());
+    if (inWeek.length === 0) continue;
+
+    const label = ({ e, when }: (typeof inWeek)[number]) => `${e.personName ?? e.title} (${WEEKDAY[when.getDay()]})`;
+    const shown = inWeek.slice(0, 3).map(label);
+    const more = inWeek.length - shown.length;
+    const list = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')}${more > 0 ? ', ' : ' and '}${shown[shown.length - 1]}`;
+    digests.push({
+      id: `${ID_PREFIX}digest:${toKey(sunday)}`,
+      fireAt,
+      title: inWeek.length === 1 ? 'One date this week' : `${inWeek.length} dates this week`,
+      body: more > 0 ? `${list} and ${more} more.` : `${list}.`,
+    });
+  }
+  return digests;
+}
+
+function toKey(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }

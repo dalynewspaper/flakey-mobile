@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { toDateOnly } from '../dates';
-import { laterTime, planReminders, reminderTitle, REMINDER_HOUR, type ReminderEvent } from '../reminderPlan';
+import { DIGEST_HOUR, laterTime, planReminders, planWeeklyDigests, reminderTitle, REMINDER_HOUR, tierFor, type ReminderEvent } from '../reminderPlan';
 
 const at = (y: number, m: number, d: number, h = 8) => new Date(y, m - 1, d, h, 0, 0);
 const event = (over: Partial<ReminderEvent> = {}): ReminderEvent => ({
@@ -12,6 +12,7 @@ const event = (over: Partial<ReminderEvent> = {}): ReminderEvent => ({
   date_value: '1990-03-20',
   date_type: 'recurring_annual',
   personName: 'Sam',
+  relationship: 'parent',
   ...over,
 });
 
@@ -79,5 +80,52 @@ describe('planReminders data for notification actions', () => {
     assert.equal(first.personName, 'Sam');
     assert.equal(first.eventType, 'birthday');
     assert.equal(first.eventTitle, "Sam's Birthday");
+  });
+});
+
+describe('reminder cadence', () => {
+  it('gives the inner circle five reminders and everyone else two', () => {
+    const close = planReminders([event({ relationship: 'partner' })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
+    const friend = planReminders([event({ relationship: 'friend' })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
+    const noOne = planReminders([event({ relationship: null, personName: null })], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
+    assert.deepEqual(close.map((p) => p.daysBefore), [30, 10, 3, 1, 0]);
+    assert.deepEqual(friend.map((p) => p.daysBefore), [1, 0]);
+    assert.deepEqual(noOne.map((p) => p.daysBefore), [1, 0]);
+  });
+  it('classifies relationships', () => {
+    assert.equal(tierFor('child'), 'close');
+    assert.equal(tierFor('colleague'), 'standard');
+    assert.equal(tierFor(undefined), 'standard');
+  });
+});
+
+describe('weekly digest', () => {
+  // Sun 6 Dec 2026 is a Sunday; the week ahead is Mon 7 to Sun 13 Dec.
+  const events: ReminderEvent[] = [
+    event({ id: 'a', personName: 'Sarah', title: "Sarah's Birthday", date_value: '1991-12-09' }),
+    event({ id: 'b', personName: 'Leo', title: "Leo's Birthday", date_value: '1988-12-11' }),
+    event({ id: 'c', personName: null, title: 'Move to Lisbon', date_value: '2026-12-13', date_type: 'exact_date' }),
+    event({ id: 'd', personName: 'Ana', title: "Ana's Birthday", date_value: '1990-12-07' }),
+    event({ id: 'e', personName: 'Kim', title: "Kim's Birthday", date_value: '1990-12-25' }),
+  ];
+
+  it('summarises the coming Monday to Sunday at 6pm on Sunday', () => {
+    const [first] = planWeeklyDigests(events, new Date(2026, 11, 6, 9, 0));
+    assert.deepEqual(first.fireAt, new Date(2026, 11, 6, DIGEST_HOUR, 0));
+    assert.equal(first.title, '4 dates this week');
+    assert.equal(first.body, 'Ana (Mon), Sarah (Wed), Leo (Fri) and 1 more.');
+  });
+
+  it('skips empty weeks and Sundays already past 6pm', () => {
+    const digests = planWeeklyDigests(events, new Date(2026, 11, 6, 20, 0));
+    // Next Sunday is 13 Dec; its week (14-20 Dec) is empty, so the first digest is 20 Dec for Kim on the 25th.
+    assert.deepEqual(digests[0].fireAt, new Date(2026, 11, 20, DIGEST_HOUR, 0));
+    assert.equal(digests[0].title, 'One date this week');
+    assert.equal(digests[0].body, 'Kim (Fri).');
+  });
+
+  it('lists two dates with "and"', () => {
+    const [d] = planWeeklyDigests(events.slice(0, 2), new Date(2026, 11, 6, 9, 0));
+    assert.equal(d.body, 'Sarah (Wed) and Leo (Fri).');
   });
 });

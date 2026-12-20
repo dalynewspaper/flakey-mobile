@@ -84,8 +84,8 @@ export default function SettingsScreen() {
             />
           ) : null}
           <Text variant="caption" muted>
-            Sent at {REMINDER_HOUR}am, 30, 10, 3 and 1 days before each date, and on the day. They work even when
-            you&apos;re offline.
+            At {REMINDER_HOUR}am. Partners, parents, siblings and children: 30, 10, 3 and 1 days before, and on the day.
+            Everyone else: the day before and on the day. Plus a Sunday-evening look at the week ahead. Works offline.
           </Text>
           <Divider />
           <Text variant="caption" muted>

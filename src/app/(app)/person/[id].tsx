@@ -12,6 +12,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
+import { describeCadence, tierFor } from '@/lib/reminderPlan';
 import { Avatar, Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
 
 /**
@@ -137,7 +138,7 @@ export default function PersonScreen() {
                 <Text variant="caption" muted>
                   {muted
                     ? 'Off. Their dates stay in Flakey, but no reminders by notification, email or WhatsApp.'
-                    : '30, 10, 3 and 1 days before each date, and on the day.'}
+                    : `${describeCadence(tierFor(p.relationship_type))}.`}
                 </Text>
               </View>
               <Switch

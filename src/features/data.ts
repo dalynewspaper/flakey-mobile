@@ -20,11 +20,12 @@ export type FlakeyEvent = Tables['events']['Row'] & {
     birthday: string | null;
     phone: string | null;
     reminders_muted: boolean;
+    relationship_type: RelationshipType;
   } | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
-const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted)';
+const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted, relationship_type)';
 
 function useUserId(): string | undefined {
   return useAuth().user?.id;
@@ -218,6 +219,8 @@ export function useUpdatePerson() {
     onSuccess: (person) => {
       qc.invalidateQueries({ queryKey: ['people'] });
       qc.invalidateQueries({ queryKey: ['person', person.id] });
+      // Dates carry the person's name, number and relationship (which sets the reminder cadence).
+      qc.invalidateQueries({ queryKey: ['events'] });
     },
   });
 }
