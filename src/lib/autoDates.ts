@@ -1,4 +1,4 @@
-import type { EventType } from './dates';
+import { EVENT_TYPES_ORDER, type EventType } from './dates';
 import type { RelationshipType } from './people';
 
 /**
@@ -22,22 +22,18 @@ function nthSunday(year: number, month: number, n: number): string {
   return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
-const MOTHER = ['mom', 'mum', 'mommy', 'mummy', 'mother', 'ma', 'mama', 'mamá', 'maman', 'mutter', 'mãe'];
-const FATHER = ['dad', 'daddy', 'father', 'pa', 'papa', 'papá', 'père', 'vater', 'pai', 'pops'];
+const MOTHER = ['mom', 'mum', 'mam', 'mammy', 'mommy', 'mummy', 'mother', 'ma', 'mama', 'mamá', 'maman', 'mutter', 'mãe'];
+const FATHER = ['dad', 'daddy', 'da', 'dada', 'father', 'pa', 'papa', 'papá', 'père', 'vater', 'pai', 'pops'];
 
 /** Only infer from an unambiguous name like "Mum" or "Dad"; otherwise skip. */
-function inferParentKind(name: string): 'mother' | 'father' | null {
+export function inferParentKind(name: string): 'mother' | 'father' | null {
   const n = name.trim().toLowerCase();
   if (MOTHER.includes(n)) return 'mother';
   if (FATHER.includes(n)) return 'father';
   return null;
 }
 
-export function buildAutoDates(person: {
-  firstName: string;
-  relationshipType: RelationshipType;
-  birthday?: string | null;
-}): AutoDate[] {
+export function buildAutoDates(person: { firstName: string; relationshipType: RelationshipType; birthday?: string | null }): AutoDate[] {
   const year = new Date().getFullYear();
   const name = person.firstName;
   const dates: AutoDate[] = [];
@@ -107,4 +103,54 @@ export function buildAutoDates(person: {
   }
 
   return dates;
+}
+
+/**
+ * Which kinds of day to offer first when adding a date for someone, based on
+ * who they are to you. Kinds they already have (birthday, Christmas...) drop
+ * out of the suggestions but stay available under "More".
+ */
+export function suggestEventTypes(
+  person: { firstName: string; relationshipType: RelationshipType } | null,
+  existing: EventType[] = [],
+): { suggested: EventType[]; others: EventType[] } {
+  let base: EventType[];
+  if (!person) {
+    base = ['birthday', 'anniversary', 'custom'];
+  } else {
+    switch (person.relationshipType) {
+      case 'partner':
+        base = ['birthday', 'anniversary', 'valentines', 'christmas'];
+        break;
+      case 'parent': {
+        const kind = inferParentKind(person.firstName);
+        base = [
+          'birthday',
+          ...(kind === 'father'
+            ? ['fathers_day' as const]
+            : kind === 'mother'
+              ? ['mothers_day' as const]
+              : ['mothers_day' as const, 'fathers_day' as const]),
+          'christmas',
+        ];
+        break;
+      }
+      case 'sibling':
+      case 'child':
+        base = ['birthday', 'christmas', 'custom'];
+        break;
+      case 'colleague':
+      case 'mentor':
+        base = ['birthday', 'custom'];
+        break;
+      default:
+        base = ['birthday', 'custom'];
+    }
+  }
+  // "Something else" is always fine to repeat; the fixed kinds only once each.
+  const taken = new Set<EventType>(existing.filter((t) => t !== 'custom'));
+  const suggested = base.filter((t) => !taken.has(t));
+  if (suggested.length === 0) suggested.push('custom');
+  const others = EVENT_TYPES_ORDER.filter((t) => !suggested.includes(t));
+  return { suggested, others };
 }

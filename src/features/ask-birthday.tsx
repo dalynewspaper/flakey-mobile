@@ -11,7 +11,15 @@ import { sendMessage } from './messaging';
  * it, and it comes back to this account (shown in BirthdayRequestsCard).
  * Uses the same private token and page as the web app.
  */
-export function AskBirthdayButton({ name, variant = 'secondary' }: { name: string; variant?: 'primary' | 'secondary' }) {
+export function AskBirthdayButton({
+  name,
+  phone,
+  variant = 'secondary',
+}: {
+  name: string;
+  phone?: string | null;
+  variant?: 'primary' | 'secondary';
+}) {
   const token = useBirthdayRequestToken();
   const ask = () => {
     if (!token.data) {
@@ -19,7 +27,7 @@ export function AskBirthdayButton({ name, variant = 'secondary' }: { name: strin
       token.refetch();
       return;
     }
-    sendMessage(askBirthdayMessage(name, birthdayRequestLink(name, token.data)));
+    sendMessage(askBirthdayMessage(name, birthdayRequestLink(name, token.data)), phone);
   };
   return <Button title={`Ask ${name} for their birthday`} variant={variant} onPress={ask} />;
 }

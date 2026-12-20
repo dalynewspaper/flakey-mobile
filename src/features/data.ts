@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { buildAutoDates } from '@/lib/autoDates';
+import { normalizePhone } from '@/lib/phone';
 import type { Database } from '@/lib/database.types';
 import { getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import type { RelationshipType } from '@/lib/people';
@@ -11,11 +12,19 @@ type Tables = Database['public']['Tables'];
 
 export type Person = Tables['people']['Row'];
 export type FlakeyEvent = Tables['events']['Row'] & {
-  person?: { id: string; first_name: string; last_name: string | null; nickname: string | null; birthday: string | null } | null;
+  person?: {
+    id: string;
+    first_name: string;
+    last_name: string | null;
+    nickname: string | null;
+    birthday: string | null;
+    phone: string | null;
+    reminders_muted: boolean;
+  } | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
-const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday)';
+const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted)';
 
 function useUserId(): string | undefined {
   return useAuth().user?.id;
@@ -64,6 +73,9 @@ export interface PersonInput {
   birthday?: string | null;
   notes?: string | null;
   interests?: string[];
+  phone?: string | null;
+  /** From a merged phone contact; the app shows first name or nickname. */
+  lastName?: string | null;
 }
 
 export function useCreatePerson() {
@@ -82,6 +94,8 @@ export function useCreatePerson() {
           notes: input.notes?.trim() || null,
           interests: input.interests ?? [],
           avatar_url: input.avatar ?? null,
+          phone: normalizePhone(input.phone),
+          last_name: input.lastName?.trim() || null,
         })
         .select()
         .single();
@@ -130,7 +144,7 @@ export function useImportPeople() {
   const userId = useUserId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (people: { firstName: string; lastName: string | null; birthday: string }[]): Promise<number> => {
+    mutationFn: async (people: { firstName: string; lastName: string | null; birthday: string; phone?: string | null }[]): Promise<number> => {
       if (!userId) throw new Error('Not signed in');
       let added = 0;
       for (let i = 0; i < people.length; i += 100) {
@@ -145,6 +159,7 @@ export function useImportPeople() {
               birthday: p.birthday,
               relationship_type: 'friend' as const,
               interests: [],
+              phone: normalizePhone(p.phone),
             })),
           )
           .select('id, first_name, birthday');
@@ -188,6 +203,8 @@ export function useUpdatePerson() {
       if (input.birthday !== undefined) update.birthday = input.birthday || null;
       if (input.notes !== undefined) update.notes = input.notes?.trim() || null;
       if (input.interests !== undefined) update.interests = input.interests;
+      if (input.phone !== undefined) update.phone = normalizePhone(input.phone);
+      if (input.lastName !== undefined) update.last_name = input.lastName?.trim() || null;
       const { data, error } = await supabase
         .from('people')
         .update(update)
@@ -201,6 +218,24 @@ export function useUpdatePerson() {
     onSuccess: (person) => {
       qc.invalidateQueries({ queryKey: ['people'] });
       qc.invalidateQueries({ queryKey: ['person', person.id] });
+    },
+  });
+}
+
+/** Turns reminders for one person off or on (phone and, once the server honours it, email and WhatsApp too). */
+export function useSetRemindersMuted() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, muted }: { id: string; muted: boolean }) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase.from('people').update({ reminders_muted: muted }).eq('id', id).eq('user_id', userId);
+      if (error) throw error;
+    },
+    onSettled: (_d, _e, { id }) => {
+      qc.invalidateQueries({ queryKey: ['person', id] });
+      qc.invalidateQueries({ queryKey: ['people'] });
+      qc.invalidateQueries({ queryKey: ['events'] });
     },
   });
 }

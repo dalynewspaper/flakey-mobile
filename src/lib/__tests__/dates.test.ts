@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildAutoDates } from '../autoDates';
+import { buildAutoDates, suggestEventTypes } from '../autoDates';
 import { EVENT_TYPE_META, getDaysUntil, toDateOnly, upcomingAge } from '../dates';
 import { getPersonDisplayName, resolveAvatarUri } from '../people';
 
@@ -49,5 +49,21 @@ describe('people', () => {
     assert.equal(resolveAvatarUri('custom:https://x.test/a.png'), 'https://x.test/a.png');
     assert.match(resolveAvatarUri('lorelei-Amelia') ?? '', /lorelei-neutral\/png\?seed=Amelia/);
     assert.equal(resolveAvatarUri('coral'), null);
+  });
+});
+
+describe('suggestEventTypes', () => {
+  it('fits the relationship and skips what they already have', () => {
+    assert.deepEqual(suggestEventTypes({ firstName: 'Alex', relationshipType: 'partner' }, ['birthday']).suggested, ['anniversary', 'valentines', 'christmas']);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Mam', relationshipType: 'parent' }).suggested, ['birthday', 'mothers_day', 'christmas']);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Da', relationshipType: 'parent' }).suggested, ['birthday', 'fathers_day', 'christmas']);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Pat', relationshipType: 'parent' }).suggested, ['birthday', 'mothers_day', 'fathers_day', 'christmas']);
+    assert.deepEqual(suggestEventTypes({ firstName: 'Rory', relationshipType: 'friend' }, ['birthday']).suggested, ['custom']);
+  });
+  it('keeps everything else under More', () => {
+    const { suggested, others } = suggestEventTypes({ firstName: 'Rory', relationshipType: 'colleague' });
+    assert.deepEqual(suggested, ['birthday', 'custom']);
+    assert.ok(others.includes('valentines') && others.includes('anniversary'));
+    assert.equal(suggested.length + others.length, 7);
   });
 });

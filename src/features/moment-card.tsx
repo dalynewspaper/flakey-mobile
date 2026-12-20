@@ -29,6 +29,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
         daysUntil: event.daysUntil,
         birthday: event.person?.birthday,
       }),
+      event.person?.phone,
     );
 
   return (

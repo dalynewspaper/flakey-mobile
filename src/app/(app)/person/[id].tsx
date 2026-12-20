@@ -1,23 +1,30 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, Pressable, Switch, TextInput, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { AskBirthdayButton } from '@/features/ask-birthday';
-import { sortUpcoming, useEvents, usePerson } from '@/features/data';
+import { sortUpcoming, useEvents, usePerson, useSetRemindersMuted, useUpdatePerson, type UpcomingEvent } from '@/features/data';
+import { callPhone, draftFor, sendMessage } from '@/features/messaging';
+import { MomentCard } from '@/features/moment-card';
 import { UpcomingRow } from '@/features/upcoming-row';
-import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
-import { formatLongDate, getNextOccurrence, upcomingAge } from '@/lib/dates';
+import { EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
-import { Avatar, Button, Card, Divider, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
+import { formatPhone } from '@/lib/phone';
+import { Avatar, Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
 
+/**
+ * A person's page: what's next for them, one-tap Message and Call, their key
+ * dates, what you know about them, and whether to be reminded at all.
+ */
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const t = useTheme();
   const person = usePerson(id);
   const events = useEvents();
+  const mute = useSetRemindersMuted();
 
   const dates = useMemo(() => sortUpcoming(events.data?.filter((e) => e.person_id === id)), [events.data, id]);
 
@@ -32,17 +39,26 @@ export default function PersonScreen() {
 
   const p = person.data;
   const name = getPersonDisplayName(p);
-  const age = p.birthday ? upcomingAge(p.birthday) : null;
+  const next = dates[0];
+  const muted = p.reminders_muted;
+
+  const message = () => {
+    const soon = next && next.daysUntil <= 7 ? next : undefined;
+    sendMessage(
+      draftFor({ personName: name, eventType: soon?.event_type, eventTitle: soon?.title, daysUntil: soon?.daysUntil, birthday: p.birthday }),
+      p.phone,
+    );
+  };
+
+  const addDate = () => router.push({ pathname: '/date/edit', params: { personId: p.id } });
 
   return (
     <>
       <Stack.Screen
         options={{
+          title: '',
           headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
+            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
               <Text variant="label" style={{ color: t.textStrong }}>
                 Edit
               </Text>
@@ -51,38 +67,27 @@ export default function PersonScreen() {
         }}
       />
       <Screen>
-        <View style={{ alignItems: 'center', gap: Spacing.sm, paddingVertical: Spacing.md }}>
+        {/* 1. Header */}
+        <View style={{ alignItems: 'center', gap: Spacing.xs, paddingTop: Spacing.sm }}>
           <Avatar person={p} size={96} />
-          <Text variant="title" style={{ textAlign: 'center' }}>
+          <Text variant="hero" style={{ textAlign: 'center', marginTop: Spacing.sm }}>
             {name}
           </Text>
           <Text muted>{relationshipLabel(p.relationship_type)}</Text>
-          {p.birthday ? (
-            <Text muted>
-              Birthday {formatLongDate(getNextOccurrence(p.birthday, 'recurring_annual'))}
-              {age ? ` · turns ${age}` : ''}
-            </Text>
-          ) : null}
         </View>
 
-        <Button
-          title={`Message ${name}`}
-          variant="secondary"
-          onPress={() => {
-            const next = dates[0];
-            const soon = next && next.daysUntil <= 7 ? next : undefined;
-            sendMessage(
-              draftFor({
-                personName: name,
-                eventType: soon?.event_type,
-                eventTitle: soon?.title,
-                daysUntil: soon?.daysUntil,
-                birthday: p.birthday,
-              }),
-            );
-          }}
-        />
+        {/* 2. Next moment */}
+        {next && next.daysUntil <= 1 ? <MomentCard event={next} /> : <NextUpCard next={next} name={name} onAddDate={addDate} hasBirthday={!!p.birthday} />}
 
+        {/* 3. Actions */}
+        {/* On the day (or the day before) the black card already has Message, so only Call remains here. */}
+        <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+          {!(next && next.daysUntil <= 1) ? <Button title="Message" onPress={message} style={{ flex: 1 }} /> : null}
+          {p.phone ? <Button title="Call" variant="secondary" onPress={() => callPhone(p.phone!)} style={{ flex: 1 }} /> : null}
+        </View>
+        {!p.birthday ? <AskBirthdayButton name={name} phone={p.phone} /> : null}
+
+        {/* 4. Key dates */}
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>Key dates</SectionLabel>
           {dates.length > 0 ? (
@@ -90,30 +95,177 @@ export default function PersonScreen() {
               {dates.map((e, i) => (
                 <View key={e.id}>
                   {i > 0 ? <Divider /> : null}
-                  <UpcomingRow event={e} />
+                  <UpcomingRow event={e} onPerson />
                 </View>
               ))}
             </Card>
-          ) : (
-            <Text muted>No key dates yet.</Text>
-          )}
-          <Button
-            title="Add a key date"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/date/edit', params: { personId: p.id } })}
-          />
-          {!p.birthday ? <AskBirthdayButton name={name} variant="primary" /> : null}
+          ) : null}
+          <Button title="+ Add a date" variant="ghost" onPress={addDate} />
         </View>
 
-        {p.notes ? (
-          <View style={{ gap: Spacing.sm }}>
-            <SectionLabel>Notes</SectionLabel>
-            <Card>
-              <Text selectable>{p.notes}</Text>
-            </Card>
-          </View>
-        ) : null}
+        {/* 5. About */}
+        <View style={{ gap: Spacing.sm }}>
+          <SectionLabel>About</SectionLabel>
+          <Card style={{ paddingVertical: Spacing.xs }}>
+            {p.birthday ? <AboutRow label="Birthday" value={birthdayLine(p.birthday)} /> : null}
+            {p.phone ? (
+              <>
+                {p.birthday ? <Divider /> : null}
+                <AboutRow label="Mobile" value={formatPhone(p.phone)} onPress={() => callPhone(p.phone!)} />
+              </>
+            ) : null}
+            {p.location_city ? (
+              <>
+                <Divider />
+                <AboutRow label="Lives in" value={[p.location_city, p.location_country].filter(Boolean).join(', ')} />
+              </>
+            ) : null}
+            {p.birthday || p.phone || p.location_city ? <Divider /> : null}
+            <AboutRow label="In Flakey since" value={new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} />
+          </Card>
+          {/* Keyed on the saved note, so an edit made elsewhere resets the field. */}
+          <NotesCard key={p.notes ?? ''} personId={p.id} notes={p.notes} />
+        </View>
+
+        {/* 6. Reminders */}
+        <View style={{ gap: Spacing.sm }}>
+          <SectionLabel>Reminders</SectionLabel>
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="label">Remind me about {name}</Text>
+                <Text variant="caption" muted>
+                  {muted
+                    ? 'Off. Their dates stay in Flakey, but no reminders by notification, email or WhatsApp.'
+                    : '30, 10, 3 and 1 days before each date, and on the day.'}
+                </Text>
+              </View>
+              <Switch
+                value={!muted}
+                onValueChange={(on) =>
+                  mute.mutate(
+                    { id: p.id, muted: !on },
+                    { onError: (e) => Alert.alert("Couldn't change reminders", e instanceof Error ? e.message : 'Please try again.') },
+                  )
+                }
+                trackColor={{ true: t.primary }}
+                thumbColor={!muted ? t.onPrimary : undefined}
+                accessibilityLabel={`Remind me about ${name}`}
+              />
+            </View>
+          </Card>
+        </View>
       </Screen>
     </>
+  );
+}
+
+function birthdayLine(birthday: string): string {
+  const born = parseDateOnly(birthday);
+  const age = upcomingAge(birthday);
+  const day = born.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  return age ? `${day}, ${born.getFullYear()} · turns ${age}` : day;
+}
+
+/** "Birthday in 9 days", the date, and the age they turn. */
+function NextUpCard({
+  next,
+  name,
+  hasBirthday,
+  onAddDate,
+}: {
+  next: UpcomingEvent | undefined;
+  name: string;
+  hasBirthday: boolean;
+  onAddDate: () => void;
+}) {
+  const t = useTheme();
+  if (!next) {
+    return (
+      <Card tone="surface" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
+        <Text variant="title">No dates yet</Text>
+        <Text muted>
+          {hasBirthday ? `Add an anniversary or another day that matters to ${name}.` : `Add ${name}'s birthday, or ask them for it.`}
+        </Text>
+        <Button title="Add a date" variant="secondary" onPress={onAddDate} />
+      </Card>
+    );
+  }
+  const what = next.event_type === 'custom' ? next.title : EVENT_TYPE_META[next.event_type].label;
+  const when = getNextOccurrence(next.date_value!, next.date_type);
+  const turning = next.event_type === 'birthday' && next.person?.birthday ? upcomingAge(next.person.birthday) : null;
+  const soon = next.daysUntil <= 7;
+  return (
+    <Card style={{ gap: Spacing.xs, paddingVertical: Spacing.xl }}>
+      <Text variant="eyebrow" muted>
+        Next up
+      </Text>
+      <Text variant="title">
+        {what} <Em>{describeDaysUntil(next.daysUntil).toLowerCase()}</Em>
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+        <Text muted>
+          {when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}
+          {turning ? ` · turns ${turning}` : ''}
+        </Text>
+        {soon ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 1, borderColor: t.textStrong }} /> : null}
+      </View>
+    </Card>
+  );
+}
+
+function AboutRow({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md, paddingVertical: Spacing.md, opacity: pressed ? 0.6 : 1 })}>
+      <Text muted>{label}</Text>
+      <Text variant="label" style={{ color: onPress ? t.textStrong : t.text, textAlign: 'right', flexShrink: 1 }}>
+        {value}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Notes you can change right here; saved when you leave the field. */
+function NotesCard({ personId, notes }: { personId: string; notes: string | null }) {
+  const t = useTheme();
+  const update = useUpdatePerson();
+  const [value, setValue] = useState(notes ?? '');
+
+  const save = () => {
+    if ((notes ?? '') === value.trim()) return;
+    update.mutate(
+      { id: personId, notes: value },
+      { onError: (e) => Alert.alert("Couldn't save the note", e instanceof Error ? e.message : 'Please try again.') },
+    );
+  };
+
+  return (
+    <TextInput
+      value={value}
+      onChangeText={setValue}
+      onBlur={save}
+      placeholder="Notes: little things worth remembering"
+      placeholderTextColor={t.textMuted}
+      multiline
+      accessibilityLabel="Notes"
+      style={{
+        minHeight: 96,
+        borderRadius: Radius.lg,
+        borderWidth: 1,
+        borderColor: t.border,
+        backgroundColor: t.card,
+        padding: Spacing.lg,
+        fontFamily: Fonts.body,
+        fontSize: 16,
+        lineHeight: 23,
+        color: t.textStrong,
+        textAlignVertical: 'top',
+      }}
+    />
   );
 }

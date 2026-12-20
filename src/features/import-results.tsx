@@ -36,7 +36,7 @@ export function Results({ scan, limited, onDone }: { scan: ImportScan; limited: 
   const submit = () => {
     const chosen = scan.candidates.filter((c) => selected.has(c.contactId));
     importPeople.mutate(
-      chosen.map((c) => ({ firstName: c.firstName, lastName: c.lastName, birthday: c.birthday })),
+      chosen.map((c) => ({ firstName: c.firstName, lastName: c.lastName, birthday: c.birthday, phone: c.phone })),
       {
         onSuccess: onDone,
         onError: (e) => Alert.alert("Couldn't add everyone", e instanceof Error ? e.message : 'Please try again.'),

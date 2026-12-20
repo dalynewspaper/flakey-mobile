@@ -54,6 +54,7 @@ export default function NewPersonScreen() {
       <PersonForm
         key={formKey}
         submitLabel="Add to my circle"
+        suggestFromContacts
         submitting={create.isPending}
         onSubmit={(values) =>
           create.mutate(values, {

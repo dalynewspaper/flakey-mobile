@@ -37,7 +37,8 @@ export function useReminderTapRouting() {
         daysUntil: typeof data.days_until === 'number' ? data.days_until : 0,
       });
       // Give the app a moment to finish opening before presenting the sheet.
-      setTimeout(() => sendMessage(text), 500);
+      const phone = typeof data.person_phone === 'string' ? data.person_phone : null;
+      setTimeout(() => sendMessage(text, phone), 500);
       return;
     }
 

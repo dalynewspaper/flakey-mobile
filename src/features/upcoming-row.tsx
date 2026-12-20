@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { describeDaysUntil, getNextOccurrence } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
@@ -25,8 +25,23 @@ function DateTile({ date }: { date: Date }) {
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Text style={{ fontFamily: Fonts.display, fontSize: 24, lineHeight: 26, color: t.textStrong }}>{date.getDate()}</Text>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, lineHeight: 12, letterSpacing: 1, color: t.textMuted }}>
+      <Text
+        style={{
+          fontFamily: Fonts.display,
+          fontSize: 24,
+          lineHeight: 26,
+          color: t.textStrong,
+        }}>
+        {date.getDate()}
+      </Text>
+      <Text
+        style={{
+          fontFamily: Fonts.bodySemiBold,
+          fontSize: 10,
+          lineHeight: 12,
+          letterSpacing: 1,
+          color: t.textMuted,
+        }}>
         {date.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
       </Text>
     </View>
@@ -34,54 +49,69 @@ function DateTile({ date }: { date: Date }) {
 }
 
 /**
- * Set `messageable` to show a Message button for dates tied to a person.
- * Skipped for today and tomorrow, where Today's big card already has one.
+ * A date in a list. Tapping opens the person's page (or the date itself when
+ * it isn't tied to anyone). On a person's own page, pass `onPerson` so rows
+ * open the date and show "Every year" instead of repeating the name.
+ * Set `messageable` to show a Message button for dates tied to a person;
+ * skipped for today and tomorrow, where Today's big card already has one.
  */
-export function UpcomingRow({ event, messageable }: { event: UpcomingEvent; messageable?: boolean }) {
+export function UpcomingRow({ event, messageable, onPerson }: { event: UpcomingEvent; messageable?: boolean; onPerson?: boolean }) {
   const router = useRouter();
   const t = useTheme();
   const next = getNextOccurrence(event.date_value!, event.date_type);
   const who = event.person ? getPersonDisplayName(event.person) : null;
   return (
     <Row
-      onPress={() => router.push({ pathname: '/date/edit', params: { id: event.id } })}
+      onPress={() =>
+        event.person_id && !onPerson
+          ? router.push({
+              pathname: '/person/[id]',
+              params: { id: event.person_id },
+            })
+          : router.push({ pathname: '/date/edit', params: { id: event.id } })
+      }
       leading={<DateTile date={next} />}
       title={event.title}
       titleLines={messageable ? 2 : 1}
-      subtitle={[who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined}
-      trailing={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-          {messageable && who && event.daysUntil > 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Message ${who}`}
-              hitSlop={8}
-              onPress={() =>
-                sendMessage(
-                  draftFor({
-                    personName: who,
-                    eventType: event.event_type,
-                    eventTitle: event.title,
-                    daysUntil: event.daysUntil,
-                    birthday: event.person?.birthday,
-                  }),
-                )
-              }
-              style={({ pressed }) => ({
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                borderWidth: 1,
-                borderColor: t.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: pressed ? 0.6 : 1,
-              })}>
-              <ChatIcon color={t.textStrong} />
-            </Pressable>
-          ) : null}
-          <DaysBadge days={event.daysUntil} label={describeDaysUntil(event.daysUntil)} />
-        </View>
+      subtitle={
+        onPerson
+          ? event.date_type === 'exact_date'
+            ? 'One-off'
+            : 'Every year'
+          : [who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined
+      }
+      trailing={<DaysBadge days={event.daysUntil} label={describeDaysUntil(event.daysUntil)} />}
+      action={
+        messageable && who && event.daysUntil > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Message ${who}`}
+            hitSlop={8}
+            onPress={() =>
+              sendMessage(
+                draftFor({
+                  personName: who,
+                  eventType: event.event_type,
+                  eventTitle: event.title,
+                  daysUntil: event.daysUntil,
+                  birthday: event.person?.birthday,
+                }),
+                event.person?.phone,
+              )
+            }
+            style={({ pressed }) => ({
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: t.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.6 : 1,
+            })}>
+            <ChatIcon color={t.textStrong} />
+          </Pressable>
+        ) : undefined
       }
     />
   );

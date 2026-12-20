@@ -48,7 +48,7 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
   if (status !== 'granted') return 0;
 
   const plan = planReminders(events);
-  const signature = 'v2\n' + plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`).join('\n');
+  const signature = 'v3\n' + plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`).join('\n');
   const previous = await AsyncStorage.getItem(SIGNATURE_KEY);
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(ID_PREFIX));
@@ -67,6 +67,7 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
           event_id: p.eventId,
           days_until: p.daysBefore,
           person_name: p.personName,
+          person_phone: p.personPhone,
           event_type: p.eventType,
           event_title: p.eventTitle,
         },

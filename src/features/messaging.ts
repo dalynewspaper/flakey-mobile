@@ -1,24 +1,45 @@
-import { Alert, Linking, Share } from 'react-native';
+import { Alert, Linking, Platform, Share } from 'react-native';
 
 import { upcomingAge, type EventType } from '@/lib/dates';
 import { checkInMessage, draftMessage, whatsappAppUrl } from '@/lib/messages';
+import { normalizePhone, whatsappPhone } from '@/lib/phone';
 
 /**
- * The one way Flakey sends a note: WhatsApp directly when it's installed
- * (fewest taps), otherwise the share sheet (Messages, Signal, email...).
- * Flakey stores no phone numbers, so the person picks the chat there.
+ * The one way Flakey sends a note.
+ * - With an international number: straight into that person's WhatsApp chat,
+ *   or their SMS thread if WhatsApp isn't installed.
+ * - Without one: WhatsApp's chat picker, or the share sheet.
  */
-export async function sendMessage(text: string): Promise<void> {
-  try {
-    await Linking.openURL(whatsappAppUrl(text));
-    return;
-  } catch {
-    // WhatsApp isn't installed: fall through to the share sheet.
+export async function sendMessage(text: string, phone?: string | null): Promise<void> {
+  const wa = whatsappPhone(phone);
+  const attempts: string[] = [];
+  if (wa) attempts.push(`whatsapp://send?phone=${wa}&text=${encodeURIComponent(text)}`);
+  else attempts.push(whatsappAppUrl(text));
+  const sms = normalizePhone(phone);
+  if (sms) attempts.push(`sms:${sms}${Platform.OS === 'ios' ? '&' : '?'}body=${encodeURIComponent(text)}`);
+
+  for (const url of attempts) {
+    try {
+      await Linking.openURL(url);
+      return;
+    } catch {
+      // Not available on this phone: try the next way.
+    }
   }
   try {
     await Share.share({ message: text });
   } catch (e) {
     Alert.alert("Couldn't open sharing", e instanceof Error ? e.message : 'Please try again.');
+  }
+}
+
+export async function callPhone(phone: string): Promise<void> {
+  const n = normalizePhone(phone);
+  if (!n) return;
+  try {
+    await Linking.openURL(`tel:${n}`);
+  } catch {
+    Alert.alert("Couldn't start a call", 'This device may not be able to make calls.');
   }
 }
 

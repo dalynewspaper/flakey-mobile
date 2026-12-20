@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useDeleteEvent, useEvent, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
+import { useDeleteEvent, useEvent, useEvents, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
 import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
-import { EVENT_TYPE_META, EVENT_TYPES_ORDER, getDaysUntil, type DateType, type EventType } from '@/lib/dates';
+import { suggestEventTypes } from '@/lib/autoDates';
+import { EVENT_TYPE_META, getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
@@ -34,17 +35,33 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
   const save = useSaveEvent();
   const remove = useDeleteEvent();
 
-  const [eventType, setEventType] = useState<EventType>(event?.event_type ?? 'birthday');
+  const events = useEvents();
+  // null until the user picks: a new date starts on the best suggestion for this person.
+  const [pickedType, setPickedType] = useState<EventType | null>(event?.event_type ?? null);
+  const [showAllTypes, setShowAllTypes] = useState(false);
   const [personId, setPersonId] = useState<string | null>(event ? event.person_id : initialPersonId);
   const [title, setTitle] = useState(event?.title ?? '');
   const [titleTouched, setTitleTouched] = useState(!!event);
-  const [dateValue, setDateValue] = useState<string | null>(event?.date_value ?? null);
+  // null means "not picked": holidays then show their fixed date.
+  const [pickedDate, setPickedDate] = useState<string | null>(event?.date_value ?? null);
   const [repeats, setRepeats] = useState<boolean>(event ? event.date_type === 'recurring_annual' : true);
   const [error, setError] = useState<string | null>(null);
+  // With a person already chosen (e.g. opened from their page), show just their name; the full list is one tap away.
+  const [choosingPerson, setChoosingPerson] = useState(false);
 
-  const meta = EVENT_TYPE_META[eventType];
   const person = people.data?.find((p) => p.id === personId) ?? null;
   const personName = person ? getPersonDisplayName(person) : null;
+
+  // Kinds of day that fit who this person is, minus the ones they already have.
+  const existingTypes = (events.data ?? []).filter((e) => e.person_id === personId && e.id !== event?.id).map((e) => e.event_type);
+  const { suggested, others } = suggestEventTypes(
+    person ? { firstName: person.first_name, relationshipType: person.relationship_type } : null,
+    existingTypes,
+  );
+  const eventType: EventType = pickedType ?? suggested[0] ?? 'birthday';
+  const meta = EVENT_TYPE_META[eventType];
+  const dateValue = pickedDate ?? (meta.fixedDate ? meta.getDefaultDate() : null);
+  const typesShown = showAllTypes || others.includes(eventType) ? [...suggested, ...others] : suggested;
 
   // Like the web form: the title fills itself in until the user edits it.
   const displayTitle = titleTouched || !meta.autoTitle ? title : meta.buildTitle(personName);
@@ -102,6 +119,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
                   daysUntil: getDaysUntil(event.date_value!, event.date_type),
                   birthday: event.person?.birthday,
                 }),
+                event.person?.phone,
               )
             }
           />
@@ -109,32 +127,41 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
         <View style={{ gap: Spacing.sm }}>
           <Text variant="label">What kind of day?</Text>
           <ChipRow>
-            {EVENT_TYPES_ORDER.map((type) => (
+            {typesShown.map((type) => (
               <Chip
                 key={type}
                 label={EVENT_TYPE_META[type].label}
                 selected={eventType === type}
                 onPress={() => {
-                  setEventType(type);
+                  setPickedType(type);
                   if (!event) setTitleTouched(false);
-                  // Holidays fall on a set day, so fill the date in for them.
-                  const fixed = EVENT_TYPE_META[type].getDefaultDate();
-                  if (fixed) setDateValue(fixed);
+                  // Holidays fall on a set day: clear any picked date so theirs shows.
+                  if (EVENT_TYPE_META[type].fixedDate || meta.fixedDate) setPickedDate(null);
                 }}
               />
             ))}
+            {!showAllTypes && !others.includes(eventType) && others.length > 0 ? (
+              <Chip label="More…" onPress={() => setShowAllTypes(true)} />
+            ) : null}
           </ChipRow>
         </View>
 
-        <View style={{ gap: Spacing.sm }}>
-          <Text variant="label">For</Text>
-          <ChipRow>
-            <Chip label="No one in particular" selected={personId === null} onPress={() => setPersonId(null)} />
-            {(people.data ?? []).map((p) => (
-              <Chip key={p.id} label={getPersonDisplayName(p)} selected={personId === p.id} onPress={() => setPersonId(p.id)} />
-            ))}
-          </ChipRow>
-        </View>
+        {person && !choosingPerson ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md }}>
+            <Text variant="label">For {personName}</Text>
+            <Button title="Change" variant="ghost" onPress={() => setChoosingPerson(true)} style={{ minHeight: 40, paddingHorizontal: Spacing.md }} />
+          </View>
+        ) : (
+          <View style={{ gap: Spacing.sm }}>
+            <Text variant="label">For</Text>
+            <ChipRow>
+              <Chip label="No one in particular" selected={personId === null} onPress={() => setPersonId(null)} />
+              {(people.data ?? []).map((p) => (
+                <Chip key={p.id} label={getPersonDisplayName(p)} selected={personId === p.id} onPress={() => setPersonId(p.id)} />
+              ))}
+            </ChipRow>
+          </View>
+        )}
 
         <Field
           label="Name"
@@ -151,7 +178,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
           label="Date"
           value={dateValue}
           onChange={(v) => {
-            setDateValue(v);
+            setPickedDate(v);
             setError(null);
           }}
           disabled={meta.fixedDate}

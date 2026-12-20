@@ -17,6 +17,7 @@ export interface ReminderEvent {
   date_type: DateType;
   event_type?: EventType;
   personName: string | null;
+  personPhone?: string | null;
 }
 
 export interface PlannedReminder {
@@ -28,6 +29,7 @@ export interface PlannedReminder {
   body: string;
   /** Carried in the notification so its Message button can draft a note. */
   personName: string | null;
+  personPhone: string | null;
   eventType: EventType;
   eventTitle: string;
 }
@@ -78,6 +80,7 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           title: reminderTitle(daysBefore, e.title, e.personName),
           body: reminderBody(daysBefore, e.personName),
           personName: e.personName,
+          personPhone: e.personPhone ?? null,
           eventType: e.event_type ?? 'custom',
           eventTitle: e.title,
         });

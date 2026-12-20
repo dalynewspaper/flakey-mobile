@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { contactDateToIso, scanContacts, type RawContact } from '../contactImport';
+import { contactDateToIso, contactToPrefill, matchContactsByName, scanContacts, type RawContact } from '../contactImport';
 
 const now = new Date(2026, 11, 14); // 14 Dec 2026
 
@@ -25,7 +25,7 @@ describe('contactDateToIso', () => {
 
 describe('scanContacts', () => {
   const contacts: RawContact[] = [
-    { id: '1', givenName: 'Sarah', familyName: 'Jenkins', birthday: { year: 1991, month: 12, day: 23 } },
+    { id: '1', givenName: 'Sarah', familyName: 'Jenkins', birthday: { year: 1991, month: 12, day: 23 }, phones: [{ label: 'mobile', number: '+353 87 111 2222' }] },
     { id: '2', givenName: 'Leo', birthday: null, dates: [{ label: 'birthday', date: { month: 1, day: 23 } }] },
     { id: '3', givenName: 'Marcus', birthday: null },
     { id: '4', givenName: 'Mum', birthday: { year: 1958, month: 12, day: 16 } },
@@ -46,6 +46,8 @@ describe('scanContacts', () => {
     );
     assert.equal(scan.alreadyAdded, 1);
     assert.equal(scan.withoutBirthday, 2); // Marcus has none, contact 7 has no name
+    assert.equal(scan.candidates[0].phone, '+353871112222');
+    assert.equal(scan.candidates[1].phone, null);
   });
 
   it('matches existing people case-insensitively and by nickname', () => {
@@ -56,5 +58,31 @@ describe('scanContacts', () => {
     );
     assert.equal(scan.candidates.length, 0);
     assert.equal(scan.alreadyAdded, 2);
+  });
+});
+
+describe('contactToPrefill and matchContactsByName', () => {
+  const rory: RawContact = {
+    id: 'r',
+    givenName: 'Rory',
+    familyName: 'Byrne',
+    birthday: { month: 3, day: 9 },
+    phones: [{ label: 'mobile', number: '+353 86 555 0101' }],
+  };
+  it('fills name, birthday and mobile from a contact', () => {
+    assert.deepEqual(contactToPrefill(rory, now), {
+      firstName: 'Rory',
+      lastName: 'Byrne',
+      birthday: '2026-03-09',
+      yearKnown: false,
+      phone: '+353865550101',
+    });
+    assert.equal(contactToPrefill({ id: 'x' }, now), null);
+  });
+  it('finds contacts as you type, best-filled first', () => {
+    const plain: RawContact = { id: 'p', givenName: 'Rorie' };
+    assert.deepEqual(matchContactsByName([plain, rory, { id: 'z', givenName: 'Zoe' }], 'ror').map((c) => c.id), ['r', 'p']);
+    assert.deepEqual(matchContactsByName([rory], 'rory byr').map((c) => c.id), ['r']);
+    assert.deepEqual(matchContactsByName([rory], 'r'), []);
   });
 });

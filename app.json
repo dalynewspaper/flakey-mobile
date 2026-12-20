@@ -41,7 +41,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Flakey reads names and birthdays from your contacts so you can add the people you care about, with reminders. Nothing is added until you choose."
+          "contactsPermission": "Flakey reads names, birthdays and phone numbers from your contacts so you can add the people you care about and message them on the day. Nothing is added until you choose."
         }
       ],
       [

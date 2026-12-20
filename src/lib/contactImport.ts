@@ -1,4 +1,5 @@
 import { toDateOnly } from './dates';
+import { pickContactPhone } from './phone';
 
 /**
  * Turns phone contacts into people Flakey can add, birthday first.
@@ -20,6 +21,7 @@ export interface RawContact {
   nickname?: string | null;
   birthday?: ContactDateLike | null;
   dates?: { label?: string | null; date?: ContactDateLike | null }[] | null;
+  phones?: { label?: string | null; number?: string | null }[] | null;
 }
 
 export interface ExistingPersonName {
@@ -36,6 +38,8 @@ export interface ImportCandidate {
   birthday: string;
   yearKnown: boolean;
   daysUntil: number;
+  /** Their mobile, if the contact has one. Lets Message open their WhatsApp chat directly. */
+  phone: string | null;
 }
 
 export interface ImportScan {
@@ -140,10 +144,53 @@ export function scanContacts(contacts: RawContact[], existing: ExistingPersonNam
       lastName: name.lastName,
       birthday: date.iso,
       yearKnown: date.yearKnown,
+      phone: pickContactPhone(c.phones),
       daysUntil: daysUntilYearly(Number(date.iso.slice(5, 7)), Number(date.iso.slice(8, 10)), now),
     });
   }
 
   candidates.sort((a, b) => a.daysUntil - b.daysUntil || a.firstName.localeCompare(b.firstName));
   return { candidates, alreadyAdded, withoutBirthday };
+}
+
+export interface ContactPrefill {
+  firstName: string;
+  lastName: string | null;
+  /** yyyy-MM-dd, same rules as the import (placeholder year when unknown). */
+  birthday: string | null;
+  yearKnown: boolean;
+  phone: string | null;
+}
+
+/** What one phone contact can fill in on the Add someone form. */
+export function contactToPrefill(c: RawContact, now: Date = new Date()): ContactPrefill | null {
+  const name = contactName(c);
+  if (!name) return null;
+  const raw = findBirthday(c);
+  const date = raw ? contactDateToIso(raw, now) : null;
+  return {
+    firstName: name.firstName,
+    lastName: name.lastName,
+    birthday: date?.iso ?? null,
+    yearKnown: date?.yearKnown ?? false,
+    phone: pickContactPhone(c.phones),
+  };
+}
+
+/**
+ * Contacts that look like the name being typed: first name, nickname or full
+ * name starts with it. Best matches (with a birthday or a number) first.
+ */
+export function matchContactsByName(contacts: RawContact[], typed: string, limit = 3): RawContact[] {
+  const q = clean(typed).toLocaleLowerCase();
+  if (q.length < 2) return [];
+  const score = (c: RawContact) => (findBirthday(c) ? 2 : 0) + (pickContactPhone(c.phones) ? 1 : 0);
+  return contacts
+    .filter((c) =>
+      [c.givenName, c.nickname, c.fullName, `${clean(c.givenName)} ${clean(c.familyName)}`]
+        .map((n) => clean(n).toLocaleLowerCase())
+        .some((n) => n && n.startsWith(q)),
+    )
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, limit);
 }

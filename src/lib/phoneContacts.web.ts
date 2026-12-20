@@ -9,3 +9,11 @@ export type ContactsRead =
 export async function readContactsWithBirthdays(): Promise<ContactsRead> {
   return { status: 'unavailable' };
 }
+
+export async function pickContact(): Promise<RawContact | null> {
+  return null;
+}
+
+export async function contactsNamed(_name: string): Promise<RawContact[]> {
+  return [];
+}

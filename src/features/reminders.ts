@@ -7,14 +7,16 @@ import { updateWidgets } from '@/widgets';
 
 import { useEvents, type FlakeyEvent } from './data';
 
+/** Dates to remind about: everything except people the user has muted. */
 export function toReminderEvents(events: FlakeyEvent[] | undefined): ReminderEvent[] {
-  return (events ?? []).map((e) => ({
+  return (events ?? []).filter((e) => !e.person?.reminders_muted).map((e) => ({
     id: e.id,
     title: e.title,
     date_value: e.date_value,
     date_type: e.date_type,
     event_type: e.event_type,
     personName: e.person ? getPersonDisplayName(e.person) : null,
+    personPhone: e.person?.phone ?? null,
   }));
 }
 
@@ -28,9 +30,17 @@ export function useLocalReminderSync() {
 
   useEffect(() => {
     if (!data) return;
-    const events = toReminderEvents(data);
-    syncLocalReminders(events).catch((e) => console.warn('Reminder sync failed', e));
-    updateWidgets(events.map((e) => ({ ...e, event_type: e.event_type ?? 'custom' })));
+    syncLocalReminders(toReminderEvents(data)).catch((e) => console.warn('Reminder sync failed', e));
+    // The widget still shows muted people's dates: muting stops nudges, not the calendar.
+    updateWidgets(
+      data.map((e) => ({
+        title: e.title,
+        date_value: e.date_value,
+        date_type: e.date_type,
+        event_type: e.event_type,
+        personName: e.person ? getPersonDisplayName(e.person) : null,
+      })),
+    );
   }, [data]);
 
   useEffect(() => {

@@ -47,6 +47,8 @@ export default function EditPersonScreen() {
           relationshipType: p.relationship_type,
           birthday: p.birthday,
           notes: p.notes,
+          phone: p.phone,
+          lastName: p.last_name,
           interests: p.interests,
         }}
         submitLabel="Save changes"

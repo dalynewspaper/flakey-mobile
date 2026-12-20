@@ -258,43 +258,52 @@ export function Row({
   title,
   subtitle,
   trailing,
+  action,
   onPress,
   titleLines = 1,
 }: {
   leading?: ReactNode;
   title: string;
   subtitle?: string;
+  /** Display-only content at the end of the tappable row (e.g. a badge). */
   trailing?: ReactNode;
+  /** A separate button beside the row. Kept outside the row's own button so screen readers can reach both. */
+  action?: ReactNode;
   onPress?: () => void;
   /** How many lines the title may take before it is cut off. */
   titleLines?: number;
 }) {
   const t = useTheme();
   return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.md,
-        paddingVertical: Spacing.md,
-        minHeight: 56,
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      {leading}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="caption" muted numberOfLines={1}>
-            {subtitle}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+      <Pressable
+        accessibilityRole={onPress ? 'button' : undefined}
+        onPress={onPress}
+        disabled={!onPress}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: Spacing.md,
+          paddingVertical: Spacing.md,
+          minHeight: 56,
+          opacity: pressed ? 0.6 : 1,
+        })}>
+        {leading}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
+            {title}
           </Text>
-        ) : null}
-      </View>
-      {trailing}
-    </Pressable>
+          {subtitle ? (
+            <Text variant="caption" muted numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {trailing}
+      </Pressable>
+      {action}
+    </View>
   );
 }
 

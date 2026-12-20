@@ -722,7 +722,9 @@ export type Database = {
           location_country: string | null
           nickname: string | null
           notes: string | null
+          phone: string | null
           relationship_type: Database["public"]["Enums"]["relationship_type"]
+          reminders_muted: boolean
           shipping_address: string | null
           timezone: string | null
           updated_at: string
@@ -741,7 +743,9 @@ export type Database = {
           location_country?: string | null
           nickname?: string | null
           notes?: string | null
+          phone?: string | null
           relationship_type?: Database["public"]["Enums"]["relationship_type"]
+          reminders_muted?: boolean
           shipping_address?: string | null
           timezone?: string | null
           updated_at?: string
@@ -760,7 +764,9 @@ export type Database = {
           location_country?: string | null
           nickname?: string | null
           notes?: string | null
+          phone?: string | null
           relationship_type?: Database["public"]["Enums"]["relationship_type"]
+          reminders_muted?: boolean
           shipping_address?: string | null
           timezone?: string | null
           updated_at?: string
