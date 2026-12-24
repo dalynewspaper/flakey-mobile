@@ -24,6 +24,45 @@ export interface RawContact {
   phones?: { label?: string | null; number?: string | null }[] | null;
 }
 
+/** A date as the system contact picker returns it: months count from 0. */
+interface PickerDate {
+  day: number;
+  month: number;
+  year?: number;
+  label?: string;
+}
+
+/** The fields we read from a contact chosen in the system picker. */
+export interface PickedContact {
+  id?: string;
+  name?: string;
+  firstName?: string;
+  lastName?: string;
+  nickname?: string;
+  birthday?: PickerDate;
+  dates?: PickerDate[];
+  phoneNumbers?: { label?: string; number?: string }[];
+}
+
+const fromPickerDate = (d: PickerDate): ContactDateLike => ({ day: d.day, month: d.month + 1, year: d.year ?? null });
+
+/**
+ * The system picker hands over the chosen contact in full, with no contacts
+ * permission needed. Converts it to the shape the rest of the import reads.
+ */
+export function pickedContactToRaw(c: PickedContact): RawContact {
+  return {
+    id: c.id ?? `picked:${c.name ?? ''}`,
+    givenName: c.firstName ?? null,
+    familyName: c.lastName ?? null,
+    fullName: c.name ?? null,
+    nickname: c.nickname ?? null,
+    birthday: c.birthday ? fromPickerDate(c.birthday) : null,
+    dates: c.dates?.map((d) => ({ label: d.label ?? null, date: fromPickerDate(d) })) ?? null,
+    phones: c.phoneNumbers?.map((n) => ({ label: n.label ?? null, number: n.number ?? null })) ?? null,
+  };
+}
+
 export interface ExistingPersonName {
   first_name: string;
   last_name: string | null;

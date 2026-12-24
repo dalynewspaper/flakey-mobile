@@ -1,6 +1,8 @@
 import { Contact, ContactField, getPermissionsAsync, requestPermissionsAsync } from 'expo-contacts';
 
-import type { RawContact } from './contactImport';
+import { presentContactPickerAsync } from 'expo-contacts/legacy';
+
+import { pickedContactToRaw, type RawContact } from './contactImport';
 
 export type ContactsRead =
   | { status: 'ok'; contacts: RawContact[]; limited: boolean }
@@ -45,19 +47,22 @@ function toRaw(d: Details): RawContact {
 }
 
 /**
- * Opens the phone's own contact picker (no list access needed to pick). Reading
- * the chosen contact's details may need permission, which is asked only then.
+ * Opens the phone's own contact picker. The picker hands back the chosen
+ * contact's details itself, so no contacts permission is needed, and it works
+ * with limited access or contacts the app can't otherwise see. (Looking the
+ * contact up again by id failed in exactly those cases.)
  */
 export async function pickContact(): Promise<RawContact | null> {
-  const contact = await Contact.presentPicker();
-  if (!contact) return null;
+  let picked;
   try {
-    return toRaw({ ...(await contact.getDetails(FIELDS)), id: contact.id } as Details);
-  } catch {
+    picked = await presentContactPickerAsync();
+  } catch (e) {
+    // Android reads the chosen contact back through the address book, which needs permission.
     const permission = await requestPermissionsAsync();
-    if (!permission.granted) return null;
-    return toRaw({ ...(await contact.getDetails(FIELDS)), id: contact.id } as Details);
+    if (!permission.granted) throw e;
+    picked = await presentContactPickerAsync();
   }
+  return picked ? pickedContactToRaw(picked) : null;
 }
 
 /** Contacts whose name starts like `name`, only if contacts access was already given. Never prompts. */

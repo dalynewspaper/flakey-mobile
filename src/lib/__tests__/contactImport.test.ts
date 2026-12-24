@@ -2,7 +2,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { contactDateToIso, contactToPrefill, matchContactsByName, scanContacts, type RawContact } from '../contactImport';
+import {
+  contactDateToIso,
+  contactToPrefill,
+  pickedContactToRaw,
+  matchContactsByName,
+  scanContacts,
+  type RawContact,
+} from '../contactImport';
 
 const now = new Date(2026, 11, 14); // 14 Dec 2026
 
@@ -102,5 +109,25 @@ describe('contactToPrefill and matchContactsByName', () => {
       ['r'],
     );
     assert.deepEqual(matchContactsByName([rory], 'r'), []);
+  });
+});
+
+describe('pickedContactToRaw', () => {
+  it('reads a contact from the system picker, months counted from 0', () => {
+    const raw = pickedContactToRaw({
+      id: 'x',
+      name: 'Susi Bauer',
+      firstName: 'Susi',
+      lastName: 'Bauer',
+      birthday: { day: 24, month: 8 },
+      phoneNumbers: [{ label: 'mobile', number: '+49 151 2345 6789' }],
+    });
+    assert.deepEqual(contactToPrefill(raw, now), {
+      firstName: 'Susi',
+      lastName: 'Bauer',
+      birthday: '1904-09-24',
+      yearKnown: false,
+      phone: '+4915123456789',
+    });
   });
 });
