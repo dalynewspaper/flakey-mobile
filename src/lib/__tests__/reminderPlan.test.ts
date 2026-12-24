@@ -21,11 +21,18 @@ const event = (over: Partial<ReminderEvent> = {}): ReminderEvent => ({
   date_value: '1990-03-20',
   date_type: 'recurring_annual',
   personName: 'Sam',
+  personId: 'p1',
   relationship: 'parent',
   ...over,
 });
 
 describe('planReminders', () => {
+  it('carries the person so a tap can open their page', () => {
+    const [first] = planReminders([event()], at(2026, 1, 1));
+    assert.equal(first.personId, 'p1');
+    assert.equal(planReminders([event({ personId: null, personName: null })], at(2026, 1, 1))[0].personId, null);
+  });
+
   it('plans 30, 10, 3, 1 and 0 days before at 9am local', () => {
     const plan = planReminders([event()], at(2026, 1, 1)).filter((p) => p.fireAt.getFullYear() === 2026);
     assert.deepEqual(

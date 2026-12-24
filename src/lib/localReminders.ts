@@ -51,7 +51,7 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
   const plan = planReminders(events);
   const digests = planWeeklyDigests(events);
   const signature =
-    'v4\n' +
+    'v5\n' +
     [...plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`), ...digests.map((d) => `${d.id}@${d.fireAt.getTime()}|${d.body}`)].join(
       '\n',
     );
@@ -72,6 +72,7 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
         data: {
           event_id: p.eventId,
           days_until: p.daysBefore,
+          person_id: p.personId,
           person_name: p.personName,
           person_phone: p.personPhone,
           event_type: p.eventType,

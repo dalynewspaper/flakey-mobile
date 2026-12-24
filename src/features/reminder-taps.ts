@@ -8,11 +8,13 @@ import type { EventType } from '@/lib/dates';
 import { ACTION_LATER, ACTION_MESSAGE, REMINDER_CATEGORY } from '@/lib/localReminders';
 import { laterTime } from '@/lib/reminderPlan';
 import { eventIdFromNotification } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
 
 import { draftFor, openComposer, sendMessage } from './messaging';
 
 /**
- * Handles taps on reminders: the notification itself opens the key date,
+ * Handles taps on reminders: the notification itself opens the person's page
+ * (or the key date when it isn't tied to anyone),
  * "Message" opens the composer for that person (or sends a simple note for a
  * date with no one attached), "Remind me later" re-schedules the same
  * reminder for this evening.
@@ -71,6 +73,22 @@ export function useReminderTapRouting() {
       router.navigate('/');
       return;
     }
-    if (eventId) router.push({ pathname: '/date/edit', params: { id: eventId } });
+    if (eventId) openReminder(router, eventId, typeof data.person_id === 'string' ? data.person_id : null);
   }, [lastResponse, router]);
+}
+
+/**
+ * A reminder about someone opens their page, where the date sits under Key
+ * dates beside Message and Call. A date with no one attached opens the date.
+ * Reminders scheduled before person_id was added to the payload look the
+ * person up from the date.
+ */
+async function openReminder(router: ReturnType<typeof useRouter>, eventId: string, personId: string | null) {
+  let id = personId;
+  if (!id) {
+    const { data } = await supabase.from('events').select('person_id').eq('id', eventId).maybeSingle();
+    id = data?.person_id ?? null;
+  }
+  if (id) router.push({ pathname: '/person/[id]', params: { id } });
+  else router.push({ pathname: '/date/edit', params: { id: eventId } });
 }

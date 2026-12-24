@@ -42,6 +42,7 @@ export interface ReminderEvent {
   date_type: DateType;
   event_type?: EventType;
   personName: string | null;
+  personId?: string | null;
   personPhone?: string | null;
   /** Who they are to you; decides how many reminders a date gets. No person = standard. */
   relationship?: RelationshipType | null;
@@ -54,7 +55,8 @@ export interface PlannedReminder {
   daysBefore: number;
   title: string;
   body: string;
-  /** Carried in the notification so its Message button can draft a note. */
+  /** Carried in the notification: tapping opens this person, Message drafts a note. */
+  personId: string | null;
   personName: string | null;
   personPhone: string | null;
   eventType: EventType;
@@ -107,6 +109,7 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           daysBefore,
           title: reminderTitle(daysBefore, e.title, e.personName),
           body: reminderBody(daysBefore, e.personName),
+          personId: e.personId ?? null,
           personName: e.personName,
           personPhone: e.personPhone ?? null,
           eventType: e.event_type ?? 'custom',
