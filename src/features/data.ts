@@ -6,6 +6,7 @@ import type { Database } from '@/lib/database.types';
 import { getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import type { RelationshipType } from '@/lib/people';
 import { supabase } from '@/lib/supabase';
+import { removeAllPhotosOf } from './photos';
 import { useAuth } from '@/providers/auth';
 
 type Tables = Database['public']['Tables'];
@@ -21,11 +22,12 @@ export type FlakeyEvent = Tables['events']['Row'] & {
     phone: string | null;
     reminders_muted: boolean;
     relationship_type: RelationshipType;
+    avatar_url: string | null;
   } | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
-const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted, relationship_type)';
+const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted, relationship_type, avatar_url)';
 
 function useUserId(): string | undefined {
   return useAuth().user?.id;
@@ -249,6 +251,9 @@ export function useDeletePerson() {
   return useMutation({
     mutationFn: async (personId: string) => {
       if (!userId) throw new Error('Not signed in');
+      // Photo files aren't removed with the row, so clear them first. A failure here shouldn't block the delete.
+      const { data: person } = await supabase.from('people').select('id, avatar_url').eq('id', personId).maybeSingle();
+      if (person) await removeAllPhotosOf(person).catch(() => undefined);
       const { error } = await supabase.from('people').delete().eq('id', personId).eq('user_id', userId);
       if (error) throw error;
       return personId;

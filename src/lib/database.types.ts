@@ -762,6 +762,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      person_photos: {
+        Row: {
+          created_at: string;
+          height: number | null;
+          id: string;
+          person_id: string;
+          storage_path: string;
+          user_id: string;
+          width: number | null;
+        };
+        Insert: {
+          created_at?: string;
+          height?: number | null;
+          id?: string;
+          person_id: string;
+          storage_path: string;
+          user_id: string;
+          width?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          height?: number | null;
+          id?: string;
+          person_id?: string;
+          storage_path?: string;
+          user_id?: string;
+          width?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'person_photos_person_id_fkey';
+            columns: ['person_id'];
+            isOneToOne: false;
+            referencedRelation: 'people';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           birthday_request_token: string;

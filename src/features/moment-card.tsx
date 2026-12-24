@@ -5,7 +5,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, EVENT_TYPE_META, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
-import { Button, Card, Em, Text } from '@/ui';
+import { Avatar, Button, Card, Em, Text } from '@/ui';
 
 import type { UpcomingEvent } from './data';
 import { openComposer } from './messaging';
@@ -28,10 +28,13 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
 
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
-      <Text variant="eyebrow" style={{ color: t.accent }}>
-        {isToday ? 'Today' : 'Tomorrow'}
-        {turning ? ` · turns ${turning}` : ''}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md }}>
+        <Text variant="eyebrow" style={{ color: t.accent }}>
+          {isToday ? 'Today' : 'Tomorrow'}
+          {turning ? ` · turns ${turning}` : ''}
+        </Text>
+        {event.person?.avatar_url ? <Avatar person={event.person} size={48} /> : null}
+      </View>
       <Text variant="title" style={{ color: t.onPrimary }}>
         {name ? (
           <>

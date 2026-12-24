@@ -7,13 +7,14 @@ import { AskBirthdayButton } from '@/features/ask-birthday';
 import { sortUpcoming, useEvents, usePerson, useSetRemindersMuted, useUpdatePerson, type UpcomingEvent } from '@/features/data';
 import { callPhone, openComposer } from '@/features/messaging';
 import { MomentCard } from '@/features/moment-card';
+import { PersonPhotos, ProfilePhoto } from '@/features/person-photos';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
 import { describeCadence, tierFor } from '@/lib/reminderPlan';
-import { Avatar, Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
+import { Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
 
 /**
  * A person's page: what's next for them, one-tap Message and Call, their key
@@ -69,7 +70,7 @@ export default function PersonScreen() {
       <Screen>
         {/* 1. Header */}
         <View style={{ alignItems: 'center', gap: Spacing.xs, paddingTop: Spacing.sm }}>
-          <Avatar person={p} size={96} />
+          <ProfilePhoto person={p} name={name} />
           <Text variant="hero" style={{ textAlign: 'center', marginTop: Spacing.sm }}>
             {name}
           </Text>
@@ -103,7 +104,10 @@ export default function PersonScreen() {
           <Button title="+ Add a date" variant="ghost" onPress={addDate} />
         </View>
 
-        {/* 5. About */}
+        {/* 5. Photos */}
+        <PersonPhotos person={p} name={name} />
+
+        {/* 6. About */}
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>About</SectionLabel>
           <Card style={{ paddingVertical: Spacing.xs }}>
@@ -127,7 +131,7 @@ export default function PersonScreen() {
           <NotesCard key={p.notes ?? ''} personId={p.id} notes={p.notes} />
         </View>
 
-        {/* 6. Reminders */}
+        {/* 7. Reminders */}
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>Reminders</SectionLabel>
           <Card>

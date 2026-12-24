@@ -17,3 +17,7 @@ export async function pickContact(): Promise<RawContact | null> {
 export async function contactsNamed(_name: string): Promise<RawContact[]> {
   return [];
 }
+
+export async function pickContactPhoto(): Promise<null> {
+  return null;
+}

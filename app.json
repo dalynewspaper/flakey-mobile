@@ -45,6 +45,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Flakey lets you choose photos of the people you care about, for their profile and their page. Only the photos you pick are used.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "color": "#000000",

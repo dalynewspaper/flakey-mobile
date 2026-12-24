@@ -73,3 +73,12 @@ export async function contactsNamed(name: string): Promise<RawContact[]> {
   const details = await Contact.getAllDetails(FIELDS, { name: name.trim(), limit: 10 });
   return details.map(toRaw);
 }
+
+/** Opens the contact picker and returns the chosen contact's photo, if they have one. */
+export async function pickContactPhoto(): Promise<{ uri: string; width?: number; height?: number } | null | 'none'> {
+  const picked = await presentContactPickerAsync();
+  if (!picked) return null;
+  const image = picked.rawImage?.uri ? picked.rawImage : picked.image;
+  if (!image?.uri) return 'none';
+  return { uri: image.uri, width: image.width, height: image.height };
+}
