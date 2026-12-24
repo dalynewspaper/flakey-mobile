@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { AskBirthdayButton } from '@/features/ask-birthday';
 import { useCreatePerson, type Person } from '@/features/data';
 import { PersonForm } from '@/features/person-form';
@@ -21,9 +22,7 @@ export default function NewPersonScreen() {
         <Card style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
           <Text variant="title">{person.first_name} is in your garden.</Text>
           {addedDates.length > 0 ? (
-            <Text muted>
-              Key dates added: {addedDates.join(', ')}. You&apos;ll get a nudge before each one.
-            </Text>
+            <Text muted>Key dates added: {addedDates.join(', ')}. You&apos;ll get a nudge before each one.</Text>
           ) : (
             <Text muted>Don&apos;t know their birthday? Send them a link and it lands here when they reply.</Text>
           )}
@@ -58,7 +57,10 @@ export default function NewPersonScreen() {
         submitting={create.isPending}
         onSubmit={(values) =>
           create.mutate(values, {
-            onSuccess: setCreated,
+            onSuccess: (person) => {
+              haptics.success();
+              setCreated(person);
+            },
             onError: (e) => Alert.alert("Couldn't add them", e instanceof Error ? e.message : 'Please try again.'),
           })
         }

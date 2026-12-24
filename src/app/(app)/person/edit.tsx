@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useDeletePerson, usePerson, useUpdatePerson } from '@/features/data';
+import { haptics } from '@/lib/haptics';
 import { PersonForm } from '@/features/person-form';
 import { getPersonDisplayName } from '@/lib/people';
 import { Button, ErrorNotice, Loading, Screen } from '@/ui';
@@ -25,7 +26,8 @@ export default function EditPersonScreen() {
   const p = person.data;
   const name = getPersonDisplayName(p);
 
-  const confirmDelete = () =>
+  const confirmDelete = () => {
+    haptics.warning();
     Alert.alert(`Remove ${name}?`, 'Their key dates and notes will be deleted too. This also removes them on the web.', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -38,6 +40,7 @@ export default function EditPersonScreen() {
           }),
       },
     ]);
+  };
 
   return (
     <Screen>
@@ -57,7 +60,10 @@ export default function EditPersonScreen() {
           update.mutate(
             { id: p.id, ...values },
             {
-              onSuccess: () => router.back(),
+              onSuccess: () => {
+                haptics.success();
+                router.back();
+              },
               onError: (e) => Alert.alert("Couldn't save", e instanceof Error ? e.message : 'Please try again.'),
             },
           )

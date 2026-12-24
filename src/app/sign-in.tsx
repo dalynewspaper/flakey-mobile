@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth';
+import { haptics } from '@/lib/haptics';
 import { Button, Card, Em, Field, Screen, Text } from '@/ui';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -39,10 +40,11 @@ export default function SignInScreen() {
     else setStep('sent');
   };
 
-  const verify = async () => {
+  const verify = async (value = code) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
-    const { error: err } = await verifyEmailCode(email, code);
+    const { error: err } = await verifyEmailCode(email, value);
     setBusy(false);
     if (err) setError(friendlyAuthError(err.message));
     // On success the auth guard swaps this screen for the app.
@@ -78,6 +80,8 @@ export default function SignInScreen() {
               keyboardType="email-address"
               textContentType="emailAddress"
               returnKeyType="send"
+              enablesReturnKeyAutomatically
+              autoCorrect={false}
               onSubmitEditing={send}
               error={error}
             />
@@ -87,17 +91,25 @@ export default function SignInScreen() {
           <Card style={{ gap: Spacing.lg }}>
             <View style={{ gap: Spacing.xs }}>
               <Text variant="heading">Check your inbox</Text>
-              <Text muted>
-                We sent a sign-in link to {email.trim()}. Open it on this phone and Flakey will sign you in.
-              </Text>
+              <Text muted>We sent a sign-in link to {email.trim()}. Open it on this phone and Flakey will sign you in.</Text>
             </View>
             <Field
               label="Or enter the code from the email"
               value={code}
               onChangeText={(v) => {
-                setCode(v.replace(/\D/g, '').slice(0, 8));
+                const next = v.replace(/\D/g, '').slice(0, 8);
+                setCode(next);
                 setError(null);
+                // Sign in as soon as the code is complete: typed in full, or
+                // filled in at once from the keyboard suggestion or a paste.
+                if (next.length === 8 || (next.length >= 6 && next.length - code.length >= 6)) {
+                  haptics.tick();
+                  verify(next);
+                }
               }}
+              autoFocus
+              returnKeyType="go"
+              onSubmitEditing={() => code.length >= 6 && verify()}
               placeholder="12345678"
               keyboardType="number-pad"
               textContentType="oneTimeCode"
@@ -105,7 +117,7 @@ export default function SignInScreen() {
               maxLength={8}
               error={error}
             />
-            <Button title="Sign in with code" onPress={verify} loading={busy} disabled={code.length < 6} />
+            <Button title="Sign in with code" onPress={() => verify()} loading={busy} disabled={code.length < 6} />
             <Button
               title="Use a different email"
               variant="ghost"

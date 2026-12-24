@@ -4,10 +4,12 @@ import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { BirthdayRequestsCard } from '@/features/birthday-requests';
+import { usePersonQuickActions } from '@/features/quick-actions';
 import { sortUpcoming, useEvents, usePeople } from '@/features/data';
 import { describeDaysUntil } from '@/lib/dates';
 import { getPersonDisplayName, getPersonFullName, relationshipLabel } from '@/lib/people';
 import { AddButton, Avatar, Button, Card, Divider, EmptyState, ErrorNotice, Field, Loading, Row, Text } from '@/ui';
+import { SwipeRow } from '@/ui/swipe-row';
 import { TabScreen } from '@/ui/tab-screen';
 
 export default function PeopleScreen() {
@@ -15,6 +17,7 @@ export default function PeopleScreen() {
   const people = usePeople();
   const events = useEvents();
   const [query, setQuery] = useState('');
+  const quick = usePersonQuickActions();
 
   // Soonest upcoming date per person, for the row subtitle.
   const nextByPerson = useMemo(() => {
@@ -67,6 +70,12 @@ export default function PeopleScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             clearButtonMode="while-editing"
+            returnKeyType="search"
+            enablesReturnKeyAutomatically
+            onSubmitEditing={() => {
+              // Return opens the only match, like Spotlight.
+              if (filtered.length === 1) router.push({ pathname: '/person/[id]', params: { id: filtered[0].id } });
+            }}
             accessibilityLabel="Search people"
           />
           <Button title="Import birthdays from contacts" variant="secondary" onPress={() => router.push('/import-contacts')} />
@@ -76,18 +85,25 @@ export default function PeopleScreen() {
             <Card style={{ paddingVertical: Spacing.xs }}>
               {filtered.map((p, i) => {
                 const next = nextByPerson.get(p.id);
-                const subtitle = [relationshipLabel(p.relationship_type), next ? `${next.title} ${describeDaysUntil(next.days).toLowerCase()}` : null]
+                const actions = quick(p);
+                const subtitle = [
+                  relationshipLabel(p.relationship_type),
+                  next ? `${next.title} ${describeDaysUntil(next.days).toLowerCase()}` : null,
+                ]
                   .filter(Boolean)
                   .join(' · ');
                 return (
                   <View key={p.id}>
                     {i > 0 ? <Divider /> : null}
-                    <Row
-                      onPress={() => router.push({ pathname: '/person/[id]', params: { id: p.id } })}
-                      leading={<Avatar person={p} />}
-                      title={getPersonDisplayName(p)}
-                      subtitle={subtitle}
-                    />
+                    <SwipeRow start={actions.start} end={actions.end}>
+                      <Row
+                        href={{ pathname: '/person/[id]', params: { id: p.id } }}
+                        menu={actions.menu}
+                        leading={<Avatar person={p} />}
+                        title={getPersonDisplayName(p)}
+                        subtitle={subtitle}
+                      />
+                    </SwipeRow>
                   </View>
                 );
               })}

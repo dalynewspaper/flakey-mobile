@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
-import { useState, type ReactNode } from 'react';
+import { Link, useRouter, type Href } from 'expo-router';
+import { useId, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
+  InputAccessoryView,
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -20,6 +22,7 @@ import {
 
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { haptics } from '@/lib/haptics';
 import { getPersonInitial, resolveAvatarUri, type PersonNameFields } from '@/lib/people';
 
 import { PlusIcon } from './icons';
@@ -28,12 +31,7 @@ import { PlusIcon } from './icons';
 
 type TextVariant = 'hero' | 'title' | 'heading' | 'body' | 'label' | 'caption' | 'eyebrow';
 
-export function Text({
-  variant = 'body',
-  muted,
-  style,
-  ...rest
-}: RNTextProps & { variant?: TextVariant; muted?: boolean }) {
+export function Text({ variant = 'body', muted, style, ...rest }: RNTextProps & { variant?: TextVariant; muted?: boolean }) {
   const t = useTheme();
   const color = muted ? t.textMuted : variant === 'hero' || variant === 'title' ? t.textStrong : t.text;
   return <RNText style={[textStyles[variant], { color }, style]} {...rest} />;
@@ -52,11 +50,23 @@ const textStyles = StyleSheet.create({
 // ---------- Layout ----------
 
 /** Scrollable screen body on the paper canvas. Native headers handle the top inset. */
-export function Screen({ children, contentContainerStyle, ...rest }: ScrollViewProps & { children: ReactNode }) {
+/**
+ * Keyboard: drag the content down to pull the keyboard away with your finger
+ * (iOS), and the focused field always scrolls clear of the keyboard.
+ */
+export function Screen({
+  children,
+  contentContainerStyle,
+  ref,
+  ...rest
+}: ScrollViewProps & { children: ReactNode; ref?: Ref<ComponentRef<typeof ScrollView>> }) {
   const t = useTheme();
   return (
     <ScrollView
+      ref={ref}
       style={{ flex: 1, backgroundColor: t.background }}
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={[{ padding: Spacing.lg, paddingBottom: Spacing.xxl * 2, gap: Spacing.lg }, contentContainerStyle]}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
@@ -66,7 +76,15 @@ export function Screen({ children, contentContainerStyle, ...rest }: ScrollViewP
   );
 }
 
-export function Card({ children, style, tone = 'card' }: { children: ReactNode; style?: StyleProp<ViewStyle>; tone?: 'card' | 'surface' | 'ink' }) {
+export function Card({
+  children,
+  style,
+  tone = 'card',
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  tone?: 'card' | 'surface' | 'ink';
+}) {
   const t = useTheme();
   const bg = tone === 'ink' ? t.primary : tone === 'surface' ? t.surface : t.card;
   return (
@@ -166,7 +184,7 @@ export function Button({
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
       disabled={isDisabled}
       onPress={(e) => {
-        if (Platform.OS === 'ios') Haptics.selectionAsync();
+        haptics.select();
         onPress?.(e);
       }}
       style={({ pressed }) => [
@@ -177,29 +195,124 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: bg,
-          opacity: isDisabled ? 0.45 : pressed ? 0.8 : 1,
+          opacity: isDisabled ? 0.45 : pressed ? 0.85 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.97 : 1 }],
         },
         style,
       ]}
       {...rest}>
-      {loading ? <ActivityIndicator color={fg} /> : <Text variant="label" style={{ color: fg }}>{title}</Text>}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <Text variant="label" style={{ color: fg }}>
+          {title}
+        </Text>
+      )}
     </Pressable>
   );
 }
 
-export function Field({ label, hint, error, style, ...rest }: TextInputProps & { label?: string; hint?: string; error?: string | null }) {
+const NUMERIC_KEYBOARDS = new Set(['phone-pad', 'number-pad', 'decimal-pad', 'numeric']);
+
+/**
+ * A bar above the iOS keyboard with Next or Done. Number pads and multi-line
+ * fields have no usable return key, so this is the way forward or out.
+ * Pass the returned id as the input's `inputAccessoryViewID`.
+ */
+export function useKeyboardBar(onNext?: () => void): { id: string | undefined; bar: ReactNode } {
   const t = useTheme();
+  const id = `kb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (Platform.OS !== 'ios') return { id: undefined, bar: null };
+  const label = onNext ? 'Next' : 'Done';
+  return {
+    id,
+    bar: (
+      <InputAccessoryView nativeID={id} backgroundColor={t.surface}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            paddingHorizontal: Spacing.lg,
+            paddingVertical: Spacing.sm,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: t.border,
+          }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            hitSlop={10}
+            onPress={() => {
+              haptics.select();
+              if (onNext) onNext();
+              else Keyboard.dismiss();
+            }}
+            style={({ pressed }) => ({
+              paddingHorizontal: Spacing.lg,
+              paddingVertical: Spacing.xs + 2,
+              borderRadius: Radius.pill,
+              backgroundColor: t.primary,
+              opacity: pressed ? 0.8 : 1,
+            })}>
+            <Text variant="label" style={{ color: t.onPrimary }}>
+              {label}
+            </Text>
+          </Pressable>
+        </View>
+      </InputAccessoryView>
+    ),
+  };
+}
+
+/**
+ * Text field. `onNext` moves to the following field: from the return key on
+ * single-line fields, from the bar above the keyboard on number pads and
+ * multi-line fields. Without it, return submits (`onSubmitEditing`) or closes.
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  style,
+  onNext,
+  ref,
+  onFocus,
+  onBlur,
+  ...rest
+}: TextInputProps & {
+  label?: string;
+  hint?: string;
+  error?: string | null;
+  onNext?: () => void;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
+}) {
+  const t = useTheme();
+  const [focused, setFocused] = useState(false);
+  const needsBar = !!rest.multiline || NUMERIC_KEYBOARDS.has(String(rest.keyboardType ?? ''));
+  const { id, bar } = useKeyboardBar(onNext);
   return (
     <View style={{ gap: Spacing.xs }}>
       {label ? <Text variant="label">{label}</Text> : null}
       <TextInput
+        ref={ref}
         placeholderTextColor={t.textMuted}
+        selectionColor={t.textStrong}
+        returnKeyType={rest.returnKeyType ?? (onNext ? 'next' : undefined)}
+        submitBehavior={onNext && !rest.multiline ? 'submit' : rest.submitBehavior}
+        inputAccessoryViewID={needsBar ? id : undefined}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         style={[
           {
             minHeight: 50,
             borderRadius: Radius.md,
             borderWidth: 1,
-            borderColor: error ? t.danger : t.border,
+            borderColor: error ? t.danger : focused ? t.textStrong : t.border,
             backgroundColor: t.card,
             paddingHorizontal: Spacing.lg,
             paddingVertical: Spacing.md,
@@ -210,7 +323,10 @@ export function Field({ label, hint, error, style, ...rest }: TextInputProps & {
           style,
         ]}
         {...rest}
+        // After the spread: with onNext, return moves on instead of submitting.
+        {...(onNext && !rest.multiline ? { onSubmitEditing: () => onNext() } : {})}
       />
+      {needsBar ? bar : null}
       {error ? (
         <Text variant="caption" style={{ color: t.danger }}>
           {error}
@@ -260,6 +376,8 @@ export function Row({
   trailing,
   action,
   onPress,
+  href,
+  menu,
   titleLines = 1,
 }: {
   leading?: ReactNode;
@@ -270,38 +388,58 @@ export function Row({
   /** A separate button beside the row. Kept outside the row's own button so screen readers can reach both. */
   action?: ReactNode;
   onPress?: () => void;
+  /**
+   * Where the row goes. On iOS, press and hold shows a live preview of that
+   * screen with `menu` (Link.MenuAction items) beneath it; tap opens it.
+   */
+  href?: Href;
+  menu?: ReactNode;
   /** How many lines the title may take before it is cut off. */
   titleLines?: number;
 }) {
   const t = useTheme();
+  const withPreview = !!href && Platform.OS === 'ios';
+  const router = useRouter();
+  const press = onPress ?? (href ? () => router.push(href) : undefined);
+  const body = (
+    <Pressable
+      accessibilityRole={press ? 'button' : undefined}
+      onPress={withPreview ? undefined : press}
+      disabled={!press}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.md,
+        paddingVertical: Spacing.md,
+        minHeight: 56,
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      {leading}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" muted numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+    </Pressable>
+  );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
-      <Pressable
-        accessibilityRole={onPress ? 'button' : undefined}
-        onPress={onPress}
-        disabled={!onPress}
-        style={({ pressed }) => ({
-          flex: 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: Spacing.md,
-          paddingVertical: Spacing.md,
-          minHeight: 56,
-          opacity: pressed ? 0.6 : 1,
-        })}>
-        {leading}
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="caption" muted numberOfLines={1}>
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {trailing}
-      </Pressable>
+      {withPreview ? (
+        <Link href={href} asChild>
+          <Link.Trigger>{body}</Link.Trigger>
+          <Link.Preview />
+          {menu ? <Link.Menu>{menu}</Link.Menu> : null}
+        </Link>
+      ) : (
+        body
+      )}
       {action}
     </View>
   );

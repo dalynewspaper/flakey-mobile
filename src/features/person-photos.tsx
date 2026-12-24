@@ -1,12 +1,27 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, FlatList, Modal, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import {
+  ActionSheetIOS,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { pickContactPhoto } from '@/lib/phoneContacts';
+import { haptics } from '@/lib/haptics';
 import { Avatar, Button, Card, SectionLabel, Text } from '@/ui';
+import { ZoomableImage } from '@/ui/zoomable-image';
 
 import type { Person } from './data';
 import {
@@ -51,7 +66,7 @@ export function ProfilePhoto({ person, name }: { person: Person; name: string })
   const fromLibrary = async () => {
     try {
       const source = await pickProfilePhoto();
-      if (source) set.mutate({ person, source }, { onError: fail("Couldn't save the photo") });
+      if (source) set.mutate({ person, source }, { onSuccess: () => haptics.success(), onError: fail("Couldn't save the photo") });
     } catch (e) {
       fail("Couldn't open your photos")(e);
     }
@@ -61,7 +76,8 @@ export function ProfilePhoto({ person, name }: { person: Person; name: string })
     try {
       const result = await pickContactPhoto();
       if (result === 'none') Alert.alert('No photo on that contact', 'Choose one from your photos instead.');
-      else if (result) set.mutate({ person, source: result }, { onError: fail("Couldn't save the photo") });
+      else if (result)
+        set.mutate({ person, source: result }, { onSuccess: () => haptics.success(), onError: fail("Couldn't save the photo") });
     } catch (e) {
       fail("Couldn't open contacts")(e);
     }
@@ -207,17 +223,23 @@ function PhotoViewer({
   const setProfile = useSetProfilePhoto();
   const remove = useDeletePersonPhoto();
   const [current, setCurrent] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
+  const backdrop = useSharedValue(1);
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() }));
+  // The buttons fade faster than the backdrop while the photo is pulled away.
+  const chromeStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, backdrop.get() * 2 - 1) }));
   const photo = photos[current];
 
   const useAsProfile = () =>
     photo &&
     setProfile.mutate(
       { person, fromPhotoPath: photo.path },
-      { onSuccess: () => Alert.alert('Profile photo updated'), onError: fail("Couldn't set the profile photo") },
+      { onSuccess: () => haptics.success(), onError: fail("Couldn't set the profile photo") },
     );
 
-  const confirmDelete = () =>
-    photo &&
+  const confirmDelete = () => {
+    if (!photo) return;
+    haptics.warning();
     Alert.alert('Delete this photo?', `It's removed from ${name}'s page. The original stays in your photo library.`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -236,67 +258,90 @@ function PhotoViewer({
           ),
       },
     ]);
+  };
 
   return (
     <Modal
       visible={index !== null}
       animationType="fade"
+      transparent
       onRequestClose={onClose}
-      onShow={() => setCurrent(index ?? 0)}
+      onShow={() => {
+        backdrop.set(1);
+        setZoomed(false);
+        setCurrent(index ?? 0);
+      }}
       statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: '#000' }}>
+      {/* A modal renders outside the app's gesture root, so it needs its own. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, backdropStyle]} />
         {index !== null ? (
           <FlatList
             data={photos}
             keyExtractor={(p) => p.id}
             horizontal
             pagingEnabled
+            scrollEnabled={!zoomed}
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={Math.min(index, Math.max(photos.length - 1, 0))}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item }) => (
-              <Image
-                source={{ uri: item.url, cacheKey: item.path }}
-                style={{ width, height }}
-                contentFit="contain"
-                accessibilityIgnoresInvertColors
+              <ZoomableImage
+                uri={item.url}
+                cacheKey={item.path}
+                width={width}
+                height={height}
+                backdrop={backdrop}
+                onZoomChange={setZoomed}
+                onDismiss={onClose}
               />
             )}
           />
         ) : null}
-        <View
-          style={{
-            position: 'absolute',
-            top: insets.top + Spacing.sm,
-            left: Spacing.lg,
-            right: Spacing.lg,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}>
-          <Text variant="label" style={{ color: '#fff' }}>
-            {photos.length > 1 ? `${current + 1} of ${photos.length}` : ''}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+        {/* Hidden while zoomed, so nothing sits on top of the photo. */}
+        <Animated.View
+          pointerEvents={zoomed ? 'none' : 'box-none'}
+          style={[StyleSheet.absoluteFill, chromeStyle, zoomed ? { opacity: 0 } : null]}>
+          <View
+            style={{
+              position: 'absolute',
+              top: insets.top + Spacing.sm,
+              left: Spacing.lg,
+              right: Spacing.lg,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}>
             <Text variant="label" style={{ color: '#fff' }}>
-              Done
+              {photos.length > 1 ? `${current + 1} of ${photos.length}` : ''}
             </Text>
-          </Pressable>
-        </View>
-        <View
-          style={{
-            position: 'absolute',
-            left: Spacing.lg,
-            right: Spacing.lg,
-            bottom: insets.bottom + Spacing.lg,
-            flexDirection: 'row',
-            gap: Spacing.sm,
-          }}>
-          <Button title="Use as profile photo" variant="accent" onPress={useAsProfile} loading={setProfile.isPending} style={{ flex: 1 }} />
-          <Button title="Delete" variant="danger" onPress={confirmDelete} loading={remove.isPending} />
-        </View>
-      </View>
+            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+              <Text variant="label" style={{ color: '#fff' }}>
+                Done
+              </Text>
+            </Pressable>
+          </View>
+          <View
+            style={{
+              position: 'absolute',
+              left: Spacing.lg,
+              right: Spacing.lg,
+              bottom: insets.bottom + Spacing.lg,
+              flexDirection: 'row',
+              gap: Spacing.sm,
+            }}>
+            <Button
+              title="Use as profile photo"
+              variant="accent"
+              onPress={useAsProfile}
+              loading={setProfile.isPending}
+              style={{ flex: 1 }}
+            />
+            <Button title="Delete" variant="danger" onPress={confirmDelete} loading={remove.isPending} />
+          </View>
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

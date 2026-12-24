@@ -14,7 +14,7 @@ import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, par
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
 import { describeCadence, tierFor } from '@/lib/reminderPlan';
-import { Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text } from '@/ui';
+import { Button, Card, Divider, Em, ErrorNotice, Loading, Screen, SectionLabel, Text, useKeyboardBar } from '@/ui';
 
 /**
  * A person's page: what's next for them, one-tap Message and Call, their key
@@ -59,7 +59,10 @@ export default function PersonScreen() {
         options={{
           title: '',
           headerRight: () => (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
               <Text variant="label" style={{ color: t.textStrong }}>
                 Edit
               </Text>
@@ -78,7 +81,11 @@ export default function PersonScreen() {
         </View>
 
         {/* 2. Next moment */}
-        {next && next.daysUntil <= 1 ? <MomentCard event={next} /> : <NextUpCard next={next} name={name} onAddDate={addDate} hasBirthday={!!birthday} />}
+        {next && next.daysUntil <= 1 ? (
+          <MomentCard event={next} />
+        ) : (
+          <NextUpCard next={next} name={name} onAddDate={addDate} hasBirthday={!!birthday} />
+        )}
 
         {/* 3. Actions */}
         {/* On the day (or the day before) the black card already has Message, so only Call remains here. */}
@@ -125,7 +132,10 @@ export default function PersonScreen() {
               </>
             ) : null}
             {birthday || p.phone || p.location_city ? <Divider /> : null}
-            <AboutRow label="In Flakey since" value={new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} />
+            <AboutRow
+              label="In Flakey since"
+              value={new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+            />
           </Card>
           {/* Keyed on the saved note, so an edit made elsewhere resets the field. */}
           <NotesCard key={p.notes ?? ''} personId={p.id} notes={p.notes} />
@@ -213,7 +223,9 @@ function NextUpCard({
           {when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}
           {turning ? ` · turns ${turning}` : ''}
         </Text>
-        {soon ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 1, borderColor: t.textStrong }} /> : null}
+        {soon ? (
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.accent, borderWidth: 1, borderColor: t.textStrong }} />
+        ) : null}
       </View>
     </Card>
   );
@@ -226,7 +238,13 @@ function AboutRow({ label, value, onPress }: { label: string; value: string; onP
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => ({ flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.md, paddingVertical: Spacing.md, opacity: pressed ? 0.6 : 1 })}>
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: Spacing.md,
+        paddingVertical: Spacing.md,
+        opacity: pressed ? 0.6 : 1,
+      })}>
       <Text muted>{label}</Text>
       <Text variant="label" style={{ color: onPress ? t.textStrong : t.text, textAlign: 'right', flexShrink: 1 }}>
         {value}
@@ -240,6 +258,7 @@ function NotesCard({ personId, notes }: { personId: string; notes: string | null
   const t = useTheme();
   const update = useUpdatePerson();
   const [value, setValue] = useState(notes ?? '');
+  const keyboardBar = useKeyboardBar();
 
   const save = () => {
     if ((notes ?? '') === value.trim()) return;
@@ -250,27 +269,32 @@ function NotesCard({ personId, notes }: { personId: string; notes: string | null
   };
 
   return (
-    <TextInput
-      value={value}
-      onChangeText={setValue}
-      onBlur={save}
-      placeholder="Notes: little things worth remembering"
-      placeholderTextColor={t.textMuted}
-      multiline
-      accessibilityLabel="Notes"
-      style={{
-        minHeight: 96,
-        borderRadius: Radius.lg,
-        borderWidth: 1,
-        borderColor: t.border,
-        backgroundColor: t.card,
-        padding: Spacing.lg,
-        fontFamily: Fonts.body,
-        fontSize: 16,
-        lineHeight: 23,
-        color: t.textStrong,
-        textAlignVertical: 'top',
-      }}
-    />
+    <>
+      <TextInput
+        value={value}
+        onChangeText={setValue}
+        onBlur={save}
+        inputAccessoryViewID={keyboardBar.id}
+        selectionColor={t.textStrong}
+        placeholder="Notes: little things worth remembering"
+        placeholderTextColor={t.textMuted}
+        multiline
+        accessibilityLabel="Notes"
+        style={{
+          minHeight: 96,
+          borderRadius: Radius.lg,
+          borderWidth: 1,
+          borderColor: t.border,
+          backgroundColor: t.card,
+          padding: Spacing.lg,
+          fontFamily: Fonts.body,
+          fontSize: 16,
+          lineHeight: 23,
+          color: t.textStrong,
+          textAlignVertical: 'top',
+        }}
+      />
+      {keyboardBar.bar}
+    </>
   );
 }

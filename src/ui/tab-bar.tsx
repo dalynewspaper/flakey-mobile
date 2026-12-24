@@ -26,9 +26,7 @@ export function FlakeyTabBar({ state, descriptors, emitter, navigateToTab, inset
   if (keyboardOpen) return null;
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.wrap, { bottom: insets.bottom > 0 ? insets.bottom : TAB_BAR_GAP }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom > 0 ? insets.bottom : TAB_BAR_GAP }]}>
       <View
         role="tablist"
         style={[
@@ -43,10 +41,10 @@ export function FlakeyTabBar({ state, descriptors, emitter, navigateToTab, inset
 
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) {
-              if (Platform.OS === 'ios') Haptics.selectionAsync();
-              navigateToTab(route.key);
-            }
+            if (event.defaultPrevented) return;
+            if (Platform.OS === 'ios') Haptics.selectionAsync();
+            // Tapping the current tab again scrolls it to the top (handled by the screen).
+            if (!focused) navigateToTab(route.key);
           };
 
           return (
@@ -60,11 +58,7 @@ export function FlakeyTabBar({ state, descriptors, emitter, navigateToTab, inset
               onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               hitSlop={4}
               style={({ pressed }) => [styles.item, focused && styles.itemFocused, { opacity: pressed && !focused ? 0.6 : 1 }]}>
-              <View
-                style={[
-                  styles.pill,
-                  focused && { backgroundColor: t.accent, paddingHorizontal: Spacing.lg, gap: Spacing.sm },
-                ]}>
+              <View style={[styles.pill, focused && { backgroundColor: t.accent, paddingHorizontal: Spacing.lg, gap: Spacing.sm }]}>
                 <Icon color={focused ? t.onAccent : t.tabIcon} size={22} />
                 {focused ? (
                   <Text numberOfLines={1} style={[styles.label, { color: t.onAccent }]}>

@@ -10,7 +10,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, describeDaysUntil, EVENT_TYPE_META, getDaysUntil } from '@/lib/dates';
 import { composeOptions } from '@/lib/messages';
 import { getPersonDisplayName } from '@/lib/people';
-import { Button, Loading, Screen, SectionLabel, Text } from '@/ui';
+import { haptics } from '@/lib/haptics';
+import { Button, Loading, Screen, SectionLabel, Text, useKeyboardBar } from '@/ui';
 
 /**
  * Message composer: personal drafts written from what you know about them,
@@ -30,6 +31,7 @@ export default function MessageScreen() {
   const drafts = useMessageDrafts(personId, eventId);
   const [chosen, setChosen] = useState<number>(0);
   const [edited, setEdited] = useState<string | null>(null);
+  const keyboardBar = useKeyboardBar();
 
   const event = events.data?.find((e) => e.id === eventId) ?? null;
   const p = person.data;
@@ -37,7 +39,13 @@ export default function MessageScreen() {
   const daysUntil = event?.date_value ? getDaysUntil(event.date_value, event.date_type) : undefined;
 
   const template = p
-    ? draftFor({ personName: name, eventType: event?.event_type, eventTitle: event?.title, daysUntil, birthday: p.birthday ?? (event ? birthdayFor(event) : null) })
+    ? draftFor({
+        personName: name,
+        eventType: event?.event_type,
+        eventTitle: event?.title,
+        daysUntil,
+        birthday: p.birthday ?? (event ? birthdayFor(event) : null),
+      })
     : '';
   const options = composeOptions(drafts.data, template);
   const selected = options[Math.min(chosen, options.length - 1)] ?? template;
@@ -50,6 +58,7 @@ export default function MessageScreen() {
     : 'Just checking in';
 
   const send = async () => {
+    haptics.success();
     await sendMessage(text, p.phone);
     router.back();
   };
@@ -112,6 +121,8 @@ export default function MessageScreen() {
           <TextInput
             value={text}
             onChangeText={setEdited}
+            inputAccessoryViewID={keyboardBar.id}
+            selectionColor={t.textStrong}
             multiline
             accessibilityLabel="Your message"
             style={{
@@ -128,6 +139,7 @@ export default function MessageScreen() {
               textAlignVertical: 'top',
             }}
           />
+          {keyboardBar.bar}
         </View>
       </Screen>
       {/* Pinned, so Send is one tap away however many drafts there are. */}

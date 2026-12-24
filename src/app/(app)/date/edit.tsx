@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { suggestEventTypes } from '@/lib/autoDates';
 import { EVENT_TYPE_META, type DateType, type EventType } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
+import { haptics } from '@/lib/haptics';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
 
@@ -82,13 +83,17 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
         importance: event?.importance ?? (eventType === 'birthday' ? 5 : 3),
       },
       {
-        onSuccess: () => router.back(),
+        onSuccess: () => {
+          haptics.success();
+          router.back();
+        },
         onError: (e) => Alert.alert("Couldn't save", e instanceof Error ? e.message : 'Please try again.'),
       },
     );
   };
 
-  const confirmDelete = () =>
+  const confirmDelete = () => {
+    haptics.warning();
     Alert.alert('Delete this date?', 'You will stop getting reminders for it.', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -101,6 +106,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
           }),
       },
     ]);
+  };
 
   return (
     <>
@@ -110,9 +116,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
           <Button
             title={`Message ${getPersonDisplayName(event.person)}`}
             variant="accent"
-            onPress={() =>
-              openComposer(router, { personId: event.person_id, eventId: event.id })
-            }
+            onPress={() => openComposer(router, { personId: event.person_id, eventId: event.id })}
           />
         ) : null}
         <View style={{ gap: Spacing.sm }}>
@@ -140,7 +144,12 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
         {person && !choosingPerson ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md }}>
             <Text variant="label">For {personName}</Text>
-            <Button title="Change" variant="ghost" onPress={() => setChoosingPerson(true)} style={{ minHeight: 40, paddingHorizontal: Spacing.md }} />
+            <Button
+              title="Change"
+              variant="ghost"
+              onPress={() => setChoosingPerson(true)}
+              style={{ minHeight: 40, paddingHorizontal: Spacing.md }}
+            />
           </View>
         ) : (
           <View style={{ gap: Spacing.sm }}>
@@ -163,6 +172,8 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
             setError(null);
           }}
           placeholder="e.g. First date anniversary"
+          returnKeyType="done"
+          autoCapitalize="sentences"
         />
 
         <DateField
@@ -187,7 +198,13 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
               Turn off for one-off dates like a trip or a big move.
             </Text>
           </View>
-          <Switch value={repeats} onValueChange={setRepeats} trackColor={{ true: t.primary }} thumbColor={repeats ? t.onPrimary : undefined} accessibilityLabel="Repeats every year" />
+          <Switch
+            value={repeats}
+            onValueChange={setRepeats}
+            trackColor={{ true: t.primary }}
+            thumbColor={repeats ? t.onPrimary : undefined}
+            accessibilityLabel="Repeats every year"
+          />
         </View>
 
         {error ? <Text style={{ color: t.danger }}>{error}</Text> : null}

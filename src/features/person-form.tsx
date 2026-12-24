@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Switch, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Alert, Platform, Switch, TextInput, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -52,6 +52,8 @@ export function PersonForm({
   const [linkedFrom, setLinkedFrom] = useState<string | null>(null);
   const [suggestion, setSuggestion] = useState<RawContact | null>(null);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const phoneRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const notesRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   // Suggest a contact that matches the typed name, a moment after typing stops.
   useEffect(() => {
@@ -136,7 +138,10 @@ export function PersonForm({
         }}
         placeholder="What you call them, e.g. Mum or Sarah"
         autoCapitalize="words"
-        returnKeyType="next"
+        autoCorrect={false}
+        textContentType="givenName"
+        autoFocus={!initial?.firstName}
+        onNext={() => phoneRef.current?.focus()}
         error={nameError}
       />
 
@@ -186,7 +191,9 @@ export function PersonForm({
       </View>
 
       <Field
+        ref={phoneRef}
         label="Mobile number (optional)"
+        onNext={() => notesRef.current?.focus()}
         value={phone}
         onChangeText={setPhone}
         placeholder="+353 87 123 4567"
@@ -197,6 +204,7 @@ export function PersonForm({
       />
 
       <Field
+        ref={notesRef}
         label="Notes (optional)"
         value={notes}
         onChangeText={setNotes}
