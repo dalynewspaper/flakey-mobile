@@ -1,0 +1,16 @@
+diff --git a/node_modules/expo-quick-actions/ios/AppDelegate.swift b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+index 37558e0..e93c466 100644
+--- a/node_modules/expo-quick-actions/ios/AppDelegate.swift
++++ b/node_modules/expo-quick-actions/ios/AppDelegate.swift
+@@ -17,6 +17,11 @@ public class ExpoQuickActionsAppDelegate: ExpoAppDelegateSubscriber {
+   }
+ 
+   public func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
++    // With scenes (SDK 55+), a cold-start quick action arrives here before JS
++    // is listening, not in the launch options. Keep it so `initial` reports it.
++    if initialAction == nil {
++      initialAction = shortcutItem
++    }
+     NotificationCenter.default.post(name: Notification.Name(onQuickAction), object: shortcutItem)
+     completionHandler(true)
+   }

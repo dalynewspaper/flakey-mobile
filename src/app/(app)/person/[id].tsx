@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, Switch, TextInput, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { Alert, Platform, Pressable, Switch, TextInput, View } from 'react-native';
 
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { AskBirthdayButton } from '@/features/ask-birthday';
@@ -8,6 +9,7 @@ import { sortUpcoming, useEvents, usePerson, useSetRemindersMuted, useUpdatePers
 import { callPhone, openComposer } from '@/features/messaging';
 import { MomentCard } from '@/features/moment-card';
 import { PersonPhotos, ProfilePhoto } from '@/features/person-photos';
+import { usePins } from '@/features/pinned-people';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
@@ -27,6 +29,7 @@ export default function PersonScreen() {
   const person = usePerson(id);
   const events = useEvents();
   const mute = useSetRemindersMuted();
+  const pins = usePins();
 
   const dates = useMemo(() => sortUpcoming(events.data?.filter((e) => e.person_id === id)), [events.data, id]);
 
@@ -45,6 +48,7 @@ export default function PersonScreen() {
   // Some people have a birthday date but an empty birthday field (older web records).
   const birthday = p.birthday ?? dates.find((e) => e.event_type === 'birthday')?.date_value ?? null;
   const muted = p.reminders_muted;
+  const pinned = pins.isPinned(p.id);
 
   const message = () => {
     const soon = next && next.daysUntil <= 7 ? next : undefined;
@@ -59,14 +63,30 @@ export default function PersonScreen() {
         options={{
           title: '',
           headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
-              <Text variant="label" style={{ color: t.textStrong }}>
-                Edit
-              </Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.lg }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={pinned ? `Unpin ${name} from Today` : `Pin ${name} to Today`}
+                accessibilityState={{ selected: pinned }}
+                hitSlop={10}
+                onPress={() => pins.toggle(p.id)}>
+                {Platform.OS === 'ios' ? (
+                  <SymbolView name={pinned ? 'pin.fill' : 'pin'} tintColor={t.textStrong} size={20} />
+                ) : (
+                  <Text variant="label" style={{ color: t.textStrong }}>
+                    {pinned ? 'Unpin' : 'Pin'}
+                  </Text>
+                )}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => router.push({ pathname: '/person/edit', params: { id: p.id } })}>
+                <Text variant="label" style={{ color: t.textStrong }}>
+                  Edit
+                </Text>
+              </Pressable>
+            </View>
           ),
         }}
       />

@@ -1,29 +1,29 @@
 import { Image } from 'expo-image';
+import { Link, Stack, useLocalSearchParams, usePreventZoomTransitionDismissal, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActionSheetIOS,
   ActivityIndicator,
   Alert,
   FlatList,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { getPersonDisplayName } from '@/lib/people';
 import { pickContactPhoto } from '@/lib/phoneContacts';
 import { haptics } from '@/lib/haptics';
 import { Avatar, Button, Card, SectionLabel, Text } from '@/ui';
 import { ZoomableImage } from '@/ui/zoomable-image';
 
-import type { Person } from './data';
+import { usePerson, type Person } from './data';
 import {
   pickPhotos,
   pickProfilePhoto,
@@ -32,7 +32,6 @@ import {
   usePersonPhotos,
   useRemoveProfilePhoto,
   useSetProfilePhoto,
-  type PersonPhoto,
 } from './photos';
 
 const fail = (title: string) => (e: unknown) => Alert.alert(title, e instanceof Error ? e.message : 'Please try again.');
@@ -103,7 +102,10 @@ export function ProfilePhoto({ person, name }: { person: Person; name: string })
       accessibilityRole="button"
       accessibilityLabel={person.avatar_url ? `Change ${name}'s photo` : `Add a photo of ${name}`}
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
-      <Avatar person={person} size={96} />
+      {/* Where a person's avatar in the People list zooms to (iOS 18+). */}
+      <Link.AppleZoomTarget>
+        <Avatar person={person} size={96} />
+      </Link.AppleZoomTarget>
       <View
         style={{
           position: 'absolute',
@@ -142,7 +144,6 @@ export function PersonPhotos({ person, name }: { person: Person; name: string })
   const photos = usePersonPhotos(person.id);
   const add = useAddPersonPhotos();
   const [showAll, setShowAll] = useState(false);
-  const [viewing, setViewing] = useState<number | null>(null);
   const [adding, setAdding] = useState(0);
 
   const list = photos.data ?? [];
@@ -154,7 +155,10 @@ export function PersonPhotos({ person, name }: { person: Person; name: string })
       const sources = await pickPhotos();
       if (sources.length === 0) return;
       setAdding(sources.length);
-      add.mutate({ personId: person.id, sources }, { onError: fail("Couldn't add every photo"), onSettled: () => setAdding(0) });
+      add.mutate(
+        { personId: person.id, sources },
+        { onSuccess: () => haptics.success(), onError: fail("Couldn't add every photo"), onSettled: () => setAdding(0) },
+      );
     } catch (e) {
       fail("Couldn't open your photos")(e);
     }
@@ -166,20 +170,23 @@ export function PersonPhotos({ person, name }: { person: Person; name: string })
       {list.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
           {shown.map((photo, i) => (
-            <Pressable
-              key={photo.id}
-              onPress={() => setViewing(i)}
-              accessibilityRole="imagebutton"
-              accessibilityLabel={`Photo ${i + 1} of ${name}`}
-              style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
-              <Image
-                source={{ uri: photo.url, cacheKey: photo.path }}
-                style={{ width: tile, height: tile, borderRadius: Radius.sm, backgroundColor: t.surface }}
-                contentFit="cover"
-                transition={150}
-                accessibilityIgnoresInvertColors
-              />
-            </Pressable>
+            // On iOS 18+ the thumbnail zooms open into the viewer, and swiping down zooms it back.
+            <Link key={photo.id} href={{ pathname: '/person/photos', params: { id: person.id, index: String(i) } }} asChild>
+              <Link.Trigger withAppleZoom>
+                <Pressable
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel={`Photo ${i + 1} of ${name}`}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+                  <Image
+                    source={{ uri: photo.url, cacheKey: photo.path }}
+                    style={{ width: tile, height: tile, borderRadius: Radius.sm, backgroundColor: t.surface }}
+                    contentFit="cover"
+                    transition={150}
+                    accessibilityIgnoresInvertColors
+                  />
+                </Pressable>
+              </Link.Trigger>
+            </Link>
           ))}
         </View>
       ) : !photos.isPending ? (
@@ -199,58 +206,65 @@ export function PersonPhotos({ person, name }: { person: Person; name: string })
         onPress={addPhotos}
         disabled={add.isPending}
       />
-      <PhotoViewer person={person} name={name} photos={list} index={viewing} onClose={() => setViewing(null)} />
     </View>
   );
 }
 
-/** Full-screen, swipe between photos; make one their profile photo or delete it. */
-function PhotoViewer({
-  person,
-  name,
-  photos,
-  index,
-  onClose,
-}: {
-  person: Person;
-  name: string;
-  photos: PersonPhoto[];
-  index: number | null;
-  onClose: () => void;
-}) {
+/** iOS 18 brings its own zoom transition, with swipe down to close. */
+const NATIVE_ZOOM = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 18;
+
+/**
+ * Full-screen photos of someone: swipe between them, pinch or double-tap to
+ * zoom, swipe down to close; make one their profile photo or delete it.
+ */
+export function PhotoViewerScreen() {
+  const { id, index: indexParam } = useLocalSearchParams<{ id: string; index?: string }>();
+  const router = useRouter();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const person = usePerson(id);
+  const photosQuery = usePersonPhotos(id);
+  const photos = photosQuery.data ?? [];
   const setProfile = useSetProfilePhoto();
   const remove = useDeletePersonPhoto();
-  const [current, setCurrent] = useState(0);
+  const start = Math.max(0, Math.min(Number(indexParam ?? 0) || 0, Math.max(photos.length - 1, 0)));
+  const [current, setCurrent] = useState(start);
   const [zoomed, setZoomed] = useState(false);
   const backdrop = useSharedValue(1);
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.get() }));
   // The buttons fade faster than the backdrop while the photo is pulled away.
   const chromeStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, backdrop.get() * 2 - 1) }));
+
+  // While zoomed in, a downward drag pans the photo instead of closing the viewer.
+  usePreventZoomTransitionDismissal(zoomed ? { unstable_dismissalBoundsRect: { minY: height * 2 } } : undefined);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/person/[id]', params: { id } }));
   const photo = photos[current];
+  const p = person.data;
+  const name = p ? getPersonDisplayName(p) : '';
 
   const useAsProfile = () =>
     photo &&
+    p &&
     setProfile.mutate(
-      { person, fromPhotoPath: photo.path },
+      { person: p, fromPhotoPath: photo.path },
       { onSuccess: () => haptics.success(), onError: fail("Couldn't set the profile photo") },
     );
 
   const confirmDelete = () => {
     if (!photo) return;
     haptics.warning();
-    Alert.alert('Delete this photo?', `It's removed from ${name}'s page. The original stays in your photo library.`, [
+    Alert.alert('Delete this photo?', `It's removed from ${name || 'their'}'s page. The original stays in your photo library.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: () =>
           remove.mutate(
-            { personId: person.id, photo },
+            { personId: id, photo },
             {
               onSuccess: () => {
-                if (photos.length <= 1) onClose();
+                if (photos.length <= 1) close();
                 else setCurrent((c) => Math.min(c, photos.length - 2));
               },
               onError: fail("Couldn't delete the photo"),
@@ -261,87 +275,74 @@ function PhotoViewer({
   };
 
   return (
-    <Modal
-      visible={index !== null}
-      animationType="fade"
-      transparent
-      onRequestClose={onClose}
-      onShow={() => {
-        backdrop.set(1);
-        setZoomed(false);
-        setCurrent(index ?? 0);
-      }}
-      statusBarTranslucent>
-      {/* A modal renders outside the app's gesture root, so it needs its own. */}
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, backdropStyle]} />
-        {index !== null ? (
-          <FlatList
-            data={photos}
-            keyExtractor={(p) => p.id}
-            horizontal
-            pagingEnabled
-            scrollEnabled={!zoomed}
-            showsHorizontalScrollIndicator={false}
-            initialScrollIndex={Math.min(index, Math.max(photos.length - 1, 0))}
-            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-            onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
-            renderItem={({ item }) => (
-              <ZoomableImage
-                uri={item.url}
-                cacheKey={item.path}
-                width={width}
-                height={height}
-                backdrop={backdrop}
-                onZoomChange={setZoomed}
-                onDismiss={onClose}
-              />
-            )}
-          />
-        ) : null}
-        {/* Hidden while zoomed, so nothing sits on top of the photo. */}
-        <Animated.View
-          pointerEvents={zoomed ? 'none' : 'box-none'}
-          style={[StyleSheet.absoluteFill, chromeStyle, zoomed ? { opacity: 0 } : null]}>
-          <View
-            style={{
-              position: 'absolute',
-              top: insets.top + Spacing.sm,
-              left: Spacing.lg,
-              right: Spacing.lg,
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}>
-            <Text variant="label" style={{ color: '#fff' }}>
-              {photos.length > 1 ? `${current + 1} of ${photos.length}` : ''}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-              <Text variant="label" style={{ color: '#fff' }}>
-                Done
-              </Text>
-            </Pressable>
-          </View>
-          <View
-            style={{
-              position: 'absolute',
-              left: Spacing.lg,
-              right: Spacing.lg,
-              bottom: insets.bottom + Spacing.lg,
-              flexDirection: 'row',
-              gap: Spacing.sm,
-            }}>
-            <Button
-              title="Use as profile photo"
-              variant="accent"
-              onPress={useAsProfile}
-              loading={setProfile.isPending}
-              style={{ flex: 1 }}
+    <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, backdropStyle]} />
+      <Link.AppleZoomTarget>
+        <View style={{ width, height }}>
+          {photos.length > 0 ? (
+            <FlatList
+              data={photos}
+              keyExtractor={(item) => item.id}
+              horizontal
+              pagingEnabled
+              scrollEnabled={!zoomed}
+              showsHorizontalScrollIndicator={false}
+              initialScrollIndex={start}
+              getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+              onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
+              renderItem={({ item }) => (
+                <ZoomableImage
+                  uri={item.url}
+                  cacheKey={item.path}
+                  width={width}
+                  height={height}
+                  backdrop={backdrop}
+                  swipeToDismiss={!NATIVE_ZOOM}
+                  onZoomChange={setZoomed}
+                  onDismiss={close}
+                />
+              )}
             />
-            <Button title="Delete" variant="danger" onPress={confirmDelete} loading={remove.isPending} />
-          </View>
-        </Animated.View>
-      </GestureHandlerRootView>
-    </Modal>
+          ) : null}
+        </View>
+      </Link.AppleZoomTarget>
+      {/* Hidden while zoomed, so nothing sits on top of the photo. */}
+      <Animated.View
+        pointerEvents={zoomed ? 'none' : 'box-none'}
+        style={[StyleSheet.absoluteFill, chromeStyle, zoomed ? { opacity: 0 } : null]}>
+        <View
+          style={{
+            position: 'absolute',
+            top: insets.top + Spacing.sm,
+            left: Spacing.lg,
+            right: Spacing.lg,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}>
+          <Text variant="label" style={{ color: '#fff' }}>
+            {photos.length > 1 ? `${current + 1} of ${photos.length}` : ''}
+          </Text>
+          <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <Text variant="label" style={{ color: '#fff' }}>
+              Done
+            </Text>
+          </Pressable>
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            left: Spacing.lg,
+            right: Spacing.lg,
+            bottom: insets.bottom + Spacing.lg,
+            flexDirection: 'row',
+            gap: Spacing.sm,
+          }}>
+          <Button title="Use as profile photo" variant="accent" onPress={useAsProfile} loading={setProfile.isPending} style={{ flex: 1 }} />
+          <Button title="Delete" variant="danger" onPress={confirmDelete} loading={remove.isPending} />
+        </View>
+      </Animated.View>
+    </View>
   );
 }

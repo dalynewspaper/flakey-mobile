@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -17,6 +17,8 @@ export default function PeopleScreen() {
   const people = usePeople();
   const events = useEvents();
   const [query, setQuery] = useState('');
+  // Opened from the app icon's Search people: start with the keyboard up.
+  const { search } = useLocalSearchParams<{ search?: string }>();
   const quick = usePersonQuickActions();
 
   // Soonest upcoming date per person, for the row subtitle.
@@ -70,6 +72,7 @@ export default function PeopleScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             clearButtonMode="while-editing"
+            autoFocus={search === '1'}
             returnKeyType="search"
             enablesReturnKeyAutomatically
             onSubmitEditing={() => {
@@ -99,6 +102,7 @@ export default function PeopleScreen() {
                       <Row
                         href={{ pathname: '/person/[id]', params: { id: p.id } }}
                         menu={actions.menu}
+                        zoomLeading
                         leading={<Avatar person={p} />}
                         title={getPersonDisplayName(p)}
                         subtitle={subtitle}

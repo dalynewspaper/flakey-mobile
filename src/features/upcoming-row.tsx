@@ -57,7 +57,18 @@ function DateTile({ date }: { date: Date }) {
  * Set `messageable` to show a Message button for dates tied to a person;
  * skipped for today and tomorrow, where Today's big card already has one.
  */
-export function UpcomingRow({ event, messageable, onPerson }: { event: UpcomingEvent; messageable?: boolean; onPerson?: boolean }) {
+export function UpcomingRow({
+  event,
+  messageable,
+  onPerson,
+  triage,
+}: {
+  event: UpcomingEvent;
+  messageable?: boolean;
+  onPerson?: boolean;
+  /** Today's list: swipe right for Done, left for Tomorrow, in place of Call and Message. */
+  triage?: { done: () => void; snooze?: () => void };
+}) {
   const router = useRouter();
   const t = useTheme();
   const quick = usePersonQuickActions();
@@ -67,7 +78,9 @@ export function UpcomingRow({ event, messageable, onPerson }: { event: UpcomingE
   // On a person's own page the rows are their dates, so no person shortcuts there.
   const actions = onPerson ? quick(null) : quick(event.person, event.id);
   return (
-    <SwipeRow start={actions.start} end={actions.end}>
+    <SwipeRow
+      start={triage ? { label: 'Done', onPress: triage.done, tone: 'accent' } : actions.start}
+      end={triage ? (triage.snooze ? { label: 'Tomorrow', onPress: triage.snooze, tone: 'ink' } : undefined) : actions.end}>
       <Row
         href={
           opensPerson

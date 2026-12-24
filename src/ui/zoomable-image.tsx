@@ -21,6 +21,7 @@ export function ZoomableImage({
   width,
   height,
   backdrop,
+  swipeToDismiss = true,
   onZoomChange,
   onDismiss,
 }: {
@@ -29,6 +30,8 @@ export function ZoomableImage({
   width: number;
   height: number;
   backdrop: SharedValue<number>;
+  /** Off when the screen has its own swipe-down close (the iOS 18 zoom transition). */
+  swipeToDismiss?: boolean;
   onZoomChange: (zoomed: boolean) => void;
   onDismiss: () => void;
 }) {
@@ -143,8 +146,8 @@ export function ZoomableImage({
             }
           });
 
-    return Gesture.Simultaneous(pinch, pan, doubleTap);
-  }, [zoomed, width, height, backdrop, onDismiss, onZoomChange, scale, savedScale, x, y, savedX, savedY]);
+    return zoomed || swipeToDismiss ? Gesture.Simultaneous(pinch, pan, doubleTap) : Gesture.Simultaneous(pinch, doubleTap);
+  }, [swipeToDismiss, zoomed, width, height, backdrop, onDismiss, onZoomChange, scale, savedScale, x, y, savedX, savedY]);
 
   const style = useAnimatedStyle(() => {
     // While pulling down to close, the photo shrinks a little, as in Photos.

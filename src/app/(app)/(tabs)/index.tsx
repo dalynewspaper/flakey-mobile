@@ -1,14 +1,17 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Linking, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, Linking, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { sortUpcoming, useEvents, useProfile } from '@/features/data';
+import { sortUpcoming, useEvents, useProfile, type UpcomingEvent } from '@/features/data';
+import { useHandled } from '@/features/handled';
 import { BirthdayRequestsCard } from '@/features/birthday-requests';
 import { MomentCard } from '@/features/moment-card';
+import { PinnedPeople } from '@/features/pinned-people';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
 import { toReminderEvents } from '@/features/reminders';
+import { haptics } from '@/lib/haptics';
 import { syncLocalReminders } from '@/lib/localReminders';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
@@ -29,6 +32,10 @@ export default function TodayScreen() {
   const profile = useProfile();
   const events = useEvents();
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
+  const handled = useHandled();
+  const [lastTriage, setLastTriage] = useState<{ event: UpcomingEvent; text: string } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => clearTimeout(undoTimer.current ?? undefined), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -36,10 +43,22 @@ export default function TodayScreen() {
     }, []),
   );
 
-
   if (events.isPending) return <Loading />;
 
-  const upcoming = sortUpcoming(events.data, 30);
+  // Dates you've marked done or snoozed on Today step aside until they're due again.
+  const upcoming = sortUpcoming(events.data, 30).filter((e) => !handled.isHidden(e));
+  const moments = upcoming.filter((e) => e.daysUntil <= 1);
+
+  const triage = (e: UpcomingEvent, kind: 'done' | 'snooze') => {
+    if (kind === 'done') {
+      handled.markDone(e);
+      haptics.success();
+    } else handled.snooze(e);
+    clearTimeout(undoTimer.current ?? undefined);
+    setLastTriage({ event: e, text: kind === 'done' ? `${e.title}: done.` : `${e.title}: back tomorrow.` });
+    undoTimer.current = setTimeout(() => setLastTriage(null), 6000);
+    AccessibilityInfo.announceForAccessibility(kind === 'done' ? `${e.title} marked done` : `${e.title} snoozed until tomorrow`);
+  };
   const firstName = profile.data?.name?.split(' ')[0];
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -61,7 +80,9 @@ export default function TodayScreen() {
   };
 
   return (
-    <TabScreen eyebrow={today} title={
+    <TabScreen
+      eyebrow={today}
+      title={
         firstName ? (
           <>
             {greeting()}, <Em>{firstName}</Em>.
@@ -69,7 +90,9 @@ export default function TodayScreen() {
         ) : (
           `${greeting()}.`
         )
-      } refreshing={events.isRefetching} onRefresh={() => events.refetch()}>
+      }
+      refreshing={events.isRefetching}
+      onRefresh={() => events.refetch()}>
       {pushStatus === 'undetermined' ? (
         <Card tone="ink" style={{ gap: Spacing.md }}>
           <Text variant="heading" style={{ color: t.onPrimary }}>
@@ -82,20 +105,49 @@ export default function TodayScreen() {
         </Card>
       ) : null}
 
-      {sortUpcoming(events.data, 1).map((e) => (
+      {moments.map((e) => (
         <MomentCard key={`moment-${e.id}`} event={e} />
       ))}
 
       <BirthdayRequestsCard />
 
+      <PinnedPeople />
+
       <View style={{ gap: Spacing.sm }}>
         <SectionLabel>Next 30 days</SectionLabel>
+        {lastTriage ? (
+          <Card
+            tone="surface"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: Spacing.md,
+              paddingVertical: Spacing.sm,
+            }}>
+            <Text variant="caption" style={{ flex: 1, color: t.textStrong }} numberOfLines={2}>
+              {lastTriage.text}
+            </Text>
+            <Button
+              title="Undo"
+              variant="ghost"
+              onPress={() => {
+                handled.undo(lastTriage.event);
+                setLastTriage(null);
+              }}
+            />
+          </Card>
+        ) : null}
         {events.isError ? (
           <ErrorNotice error={events.error} onRetry={() => events.refetch()} />
         ) : upcoming.length === 0 ? (
           <EmptyState
             title="A quiet month"
-            body={(events.data?.length ?? 0) === 0 ? 'Add the people who matter and their key dates will show up here.' : 'Nothing coming up in the next 30 days.'}
+            body={
+              (events.data?.length ?? 0) === 0
+                ? 'Add the people who matter and their key dates will show up here.'
+                : 'Nothing coming up in the next 30 days.'
+            }
             action={
               (events.data?.length ?? 0) === 0 ? (
                 <Button title="Import birthdays from contacts" onPress={() => router.push('/import-contacts')} />
@@ -109,13 +161,19 @@ export default function TodayScreen() {
             {upcoming.map((e, i) => (
               <View key={e.id}>
                 {i > 0 ? <Divider /> : null}
-                <UpcomingRow event={e} messageable />
+                <UpcomingRow
+                  event={e}
+                  messageable
+                  triage={{
+                    done: () => triage(e, 'done'),
+                    snooze: handled.canSnooze(e) ? () => triage(e, 'snooze') : undefined,
+                  }}
+                />
               </View>
             ))}
           </Card>
         )}
       </View>
-
     </TabScreen>
   );
 }

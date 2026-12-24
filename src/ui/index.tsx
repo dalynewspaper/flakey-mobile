@@ -378,6 +378,7 @@ export function Row({
   onPress,
   href,
   menu,
+  zoomLeading,
   titleLines = 1,
 }: {
   leading?: ReactNode;
@@ -394,6 +395,8 @@ export function Row({
    */
   href?: Href;
   menu?: ReactNode;
+  /** iOS 18+: the leading view (e.g. an avatar) zooms into the opened screen's `Link.AppleZoomTarget`. */
+  zoomLeading?: boolean;
   /** How many lines the title may take before it is cut off. */
   titleLines?: number;
 }) {
@@ -415,7 +418,7 @@ export function Row({
         minHeight: 56,
         opacity: pressed ? 0.6 : 1,
       })}>
-      {leading}
+      {withPreview && zoomLeading && leading ? <Link.AppleZoom>{leading}</Link.AppleZoom> : leading}
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
           {title}

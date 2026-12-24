@@ -1,5 +1,6 @@
 import { parseDateOnly, type DateType, type EventType } from './dates';
 import type { RelationshipType } from './people';
+import { handledKey, type HandledMap } from './handled';
 
 /**
  * Pure planning for on-device reminders (no Expo imports, so it can be unit
@@ -46,6 +47,8 @@ export interface ReminderEvent {
   personPhone?: string | null;
   /** Who they are to you; decides how many reminders a date gets. No person = standard. */
   relationship?: RelationshipType | null;
+  /** Done or snoozed occurrences, from swiping on Today. */
+  handled?: HandledMap;
 }
 
 export interface PlannedReminder {
@@ -99,9 +102,19 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
     const occurrences =
       e.date_type === 'recurring_annual' ? [first, new Date(first.getFullYear() + 1, first.getMonth(), first.getDate())] : [first];
     for (const occurrence of occurrences) {
-      for (const daysBefore of TIER_OFFSETS[tierFor(e.relationship)]) {
+      const handled = e.handled?.[handledKey(e.id, occurrence)];
+      if (handled?.done) continue;
+      const offsets = [...TIER_OFFSETS[tierFor(e.relationship)]];
+      // Snoozed: nothing before the snooze day, and one reminder on it.
+      const until = handled?.until ? parseDateOnly(handled.until) : null;
+      if (until) {
+        const daysBefore = Math.round((occurrence.getTime() - until.getTime()) / 86_400_000);
+        if (daysBefore >= 0 && !offsets.includes(daysBefore)) offsets.push(daysBefore);
+      }
+      for (const daysBefore of offsets) {
         const fireAt = new Date(occurrence.getFullYear(), occurrence.getMonth(), occurrence.getDate() - daysBefore, REMINDER_HOUR, 0, 0);
         if (fireAt <= now) continue;
+        if (until && fireAt < until) continue;
         planned.push({
           id: `${ID_PREFIX}${e.id}:${occurrence.getFullYear()}:${daysBefore}`,
           eventId: e.id,

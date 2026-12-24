@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useHomeScreenActions } from '@/features/home-actions';
 import { useReminderTapRouting } from '@/features/reminder-taps';
 import { useOnboardingGate } from '@/features/onboarding';
 import { useLocalReminderSync } from '@/features/reminders';
@@ -11,11 +13,14 @@ import { useAuth } from '@/providers/auth';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
+const NATIVE_ZOOM = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 18;
+
 export default function AppLayout() {
   const t = useTheme();
   const { user } = useAuth();
   useLocalReminderSync();
   useReminderTapRouting();
+  useHomeScreenActions();
   useOnboardingGate(user?.id);
 
   // With server push on, refresh this device's token on launch (no-op otherwise).
@@ -36,6 +41,15 @@ export default function AppLayout() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="person/[id]" options={{ title: '' }} />
+      {/* iOS 18 zooms in from the thumbnail; elsewhere it fades in over the page so swipe-down reveals it. */}
+      <Stack.Screen
+        name="person/photos"
+        options={
+          NATIVE_ZOOM
+            ? { headerShown: false, contentStyle: { backgroundColor: '#000' } }
+            : { headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }
+        }
+      />
       <Stack.Screen name="person/new" options={{ presentation: 'modal', title: 'Add someone' }} />
       <Stack.Screen name="person/edit" options={{ presentation: 'modal', title: 'Edit' }} />
       <Stack.Screen name="date/edit" options={{ presentation: 'modal', title: 'Key date' }} />
