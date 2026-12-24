@@ -404,32 +404,40 @@ export function Row({
   const withPreview = !!href && Platform.OS === 'ios';
   const router = useRouter();
   const press = onPress ?? (href ? () => router.push(href) : undefined);
+  const [pressed, setPressed] = useState(false);
+  // Layout lives on an inner View with plain styles: on iOS the Pressable is
+  // wrapped by Link (asChild), which drops a style function, so a pressed-style
+  // callback would lose the row layout and stack everything vertically.
   const body = (
     <Pressable
       accessibilityRole={press ? 'button' : undefined}
       onPress={withPreview ? undefined : press}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={!press}
-      style={({ pressed }) => ({
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: Spacing.md,
-        paddingVertical: Spacing.md,
-        minHeight: 56,
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      {withPreview && zoomLeading && leading ? <Link.AppleZoom>{leading}</Link.AppleZoom> : leading}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="caption" muted numberOfLines={1}>
-            {subtitle}
+      style={{ flex: 1 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: Spacing.md,
+          paddingVertical: Spacing.md,
+          minHeight: 56,
+          opacity: pressed ? 0.6 : 1,
+        }}>
+        {withPreview && zoomLeading && leading ? <Link.AppleZoom>{leading}</Link.AppleZoom> : leading}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="label" numberOfLines={titleLines} style={{ color: t.textStrong }}>
+            {title}
           </Text>
-        ) : null}
+          {subtitle ? (
+            <Text variant="caption" muted numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+        {trailing}
       </View>
-      {trailing}
     </Pressable>
   );
   return (

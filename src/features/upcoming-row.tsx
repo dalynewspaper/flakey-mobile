@@ -66,7 +66,7 @@ export function UpcomingRow({
   event: UpcomingEvent;
   messageable?: boolean;
   onPerson?: boolean;
-  /** Today's list: swipe right for Done, left for Tomorrow, in place of Call and Message. */
+  /** Today's list: swipe right for Done, left to snooze until tomorrow, in place of Call and Message. */
   triage?: { done: () => void; snooze?: () => void };
 }) {
   const router = useRouter();
@@ -80,7 +80,7 @@ export function UpcomingRow({
   return (
     <SwipeRow
       start={triage ? { label: 'Done', onPress: triage.done, tone: 'accent' } : actions.start}
-      end={triage ? (triage.snooze ? { label: 'Tomorrow', onPress: triage.snooze, tone: 'ink' } : undefined) : actions.end}>
+      end={triage ? (triage.snooze ? { label: 'Snooze', onPress: triage.snooze, tone: 'ink' } : undefined) : actions.end}>
       <Row
         href={
           opensPerson

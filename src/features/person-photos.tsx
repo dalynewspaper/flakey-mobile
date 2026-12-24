@@ -176,7 +176,7 @@ export function PersonPhotos({ person, name }: { person: Person; name: string })
                 <Pressable
                   accessibilityRole="imagebutton"
                   accessibilityLabel={`Photo ${i + 1} of ${name}`}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+                  style={{ borderRadius: Radius.sm }}>
                   <Image
                     source={{ uri: photo.url, cacheKey: photo.path }}
                     style={{ width: tile, height: tile, borderRadius: Radius.sm, backgroundColor: t.surface }}
