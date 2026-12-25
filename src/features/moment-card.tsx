@@ -22,9 +22,11 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   const birthday = event.event_type === 'birthday' ? birthdayFor(event) : null;
   const turning = birthday ? upcomingAge(birthday) : null;
   const what = event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label.toLowerCase();
+  // Christmas, Mother's Day and the like belong to everyone: "It's Christmas.", not "It's Naomi's christmas."
+  const holiday = event.event_type !== 'birthday' && event.event_type !== 'anniversary' && event.event_type !== 'custom';
+  const holidayName = EVENT_TYPE_META[event.event_type].label;
 
-  const send = () =>
-    openComposer(router, { personId: event.person_id, eventId: event.id });
+  const send = () => openComposer(router, { personId: event.person_id, eventId: event.id });
 
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
@@ -36,7 +38,17 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
         {event.person?.avatar_url ? <Avatar person={event.person} size={48} /> : null}
       </View>
       <Text variant="title" style={{ color: t.onPrimary }}>
-        {name ? (
+        {holiday ? (
+          isToday ? (
+            <>
+              It&apos;s <Em>{holidayName}</Em>.
+            </>
+          ) : (
+            <>
+              <Em>{holidayName}</Em> is tomorrow.
+            </>
+          )
+        ) : name ? (
           <>
             {isToday ? "It's " : ''}
             <Em>{name}&apos;s</Em> {what}

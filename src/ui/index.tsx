@@ -469,7 +469,9 @@ export function Avatar({ person, size = 44 }: { person: PersonNameFields & { ava
   // Initials sit underneath, so a slow or failed image still shows something.
   return (
     <View style={[shape, { backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }]}>
-      <Text style={{ fontFamily: Fonts.display, fontSize: size * 0.48, color: t.textStrong }}>{getPersonInitial(person)}</Text>
+      <Text style={{ fontFamily: Fonts.display, fontSize: size * 0.48, lineHeight: size * 0.6, color: t.textStrong }}>
+        {getPersonInitial(person)}
+      </Text>
       {uri && failedUri !== uri ? (
         <Image
           source={{ uri }}
