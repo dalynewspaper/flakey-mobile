@@ -1,4 +1,4 @@
-import { parseDateOnly, type DateType, type EventType } from './dates';
+import { EVENT_TYPE_META, parseDateOnly, type DateType, type EventType } from './dates';
 import type { RelationshipType } from './people';
 import { handledKey, type HandledMap } from './handled';
 
@@ -67,9 +67,11 @@ export interface PlannedReminder {
 }
 
 /** Mirrors composeReminderTitle in the server's send-event-reminders. */
-export function reminderTitle(daysBefore: number, eventTitle: string, personName: string | null): string {
+export function reminderTitle(daysBefore: number, eventTitle: string, personName: string | null, eventType: EventType = 'custom'): string {
   const forWhom = personName && !eventTitle.includes(personName) ? ` for ${personName}` : '';
-  if (daysBefore === 0) return `🎉 Today: ${eventTitle}${forWhom}`;
+  // The day's own emoji (🎄 Christmas, 🎂 birthday); 🎉 for anything custom.
+  const emoji = eventType === 'custom' ? '🎉' : EVENT_TYPE_META[eventType].emoji;
+  if (daysBefore === 0) return `${emoji} Today: ${eventTitle}${forWhom}`;
   if (daysBefore === 1) return `⏰ Tomorrow: ${eventTitle}${forWhom}`;
   return `${eventTitle}${forWhom} is in ${daysBefore} days`;
 }
@@ -120,7 +122,7 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           eventId: e.id,
           fireAt,
           daysBefore,
-          title: reminderTitle(daysBefore, e.title, e.personName),
+          title: reminderTitle(daysBefore, e.title, e.personName, e.event_type ?? 'custom'),
           body: reminderBody(daysBefore, e.personName),
           personId: e.personId ?? null,
           personName: e.personName,

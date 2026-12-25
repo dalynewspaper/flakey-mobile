@@ -83,6 +83,8 @@ describe('planReminders', () => {
 describe('reminderTitle', () => {
   it('matches the server wording and avoids repeating the name', () => {
     assert.equal(reminderTitle(0, "Sam's Birthday", 'Sam'), "🎉 Today: Sam's Birthday");
+    assert.equal(reminderTitle(0, "Sam's Birthday", 'Sam', 'birthday'), "🎂 Today: Sam's Birthday");
+    assert.equal(reminderTitle(0, 'Christmas with Mam', 'Mam', 'christmas'), '🎄 Today: Christmas with Mam');
     assert.equal(reminderTitle(1, 'Anniversary', 'Alex'), '⏰ Tomorrow: Anniversary for Alex');
     assert.equal(reminderTitle(10, 'Christmas', null), 'Christmas is in 10 days');
   });
