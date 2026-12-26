@@ -1,4 +1,5 @@
 import type { Database } from './database.types';
+import { isMovingHoliday, movingHolidayDate, type MovingHoliday } from './holidays';
 
 export type EventType = Database['public']['Enums']['event_type'];
 export type DateType = Database['public']['Enums']['date_type'];
@@ -21,18 +22,34 @@ function startOfToday(): Date {
   return t;
 }
 
-/** Next occurrence of an event; recurring dates roll forward to this or next year. */
-export function getNextOccurrence(dateValue: string, dateType: DateType): Date {
-  const date = parseDateOnly(dateValue);
-  if (dateType !== 'recurring_annual') return date;
-  const today = startOfToday();
-  const next = new Date(today.getFullYear(), date.getMonth(), date.getDate());
-  if (next < today) next.setFullYear(today.getFullYear() + 1);
-  return next;
+/** What it takes to know when a date next comes round. */
+export interface DatedEvent {
+  date_value: string | null;
+  date_type: DateType;
+  event_type?: EventType;
+  /** Whose Mother's Day and Father's Day to use; see holidays.ts. */
+  country?: string | null;
 }
 
-export function getDaysUntil(dateValue: string, dateType: DateType): number {
-  const diff = getNextOccurrence(dateValue, dateType).getTime() - startOfToday().getTime();
+/** The day this date falls on in a given year. One-off dates only have the one. */
+export function occurrenceInYear(event: DatedEvent, year: number): Date {
+  const date = parseDateOnly(event.date_value!);
+  if (event.date_type !== 'recurring_annual') return date;
+  // Mother's Day and Father's Day move, so the stored day is never used.
+  if (isMovingHoliday(event.event_type)) return movingHolidayDate(event.event_type, year, event.country);
+  return new Date(year, date.getMonth(), date.getDate());
+}
+
+/** Next occurrence on or after `now`'s calendar day; recurring dates roll forward to this or next year. */
+export function getNextOccurrence(event: DatedEvent, now: Date = new Date()): Date {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const next = occurrenceInYear(event, today.getFullYear());
+  if (event.date_type !== 'recurring_annual' || next >= today) return next;
+  return occurrenceInYear(event, today.getFullYear() + 1);
+}
+
+export function getDaysUntil(event: DatedEvent): number {
+  const diff = getNextOccurrence(event).getTime() - startOfToday().getTime();
   return Math.round(diff / 86_400_000);
 }
 
@@ -71,13 +88,7 @@ export function withUnknownYear(birthday: string): string {
 /** Age the person turns on their next birthday, or null when the year is unknown. */
 export function upcomingAge(birthday: string): number | null {
   if (isBirthYearUnknown(birthday)) return null;
-  return getNextOccurrence(birthday, 'recurring_annual').getFullYear() - parseDateOnly(birthday).getFullYear();
-}
-
-function nthSunday(year: number, month: number, n: number): string {
-  const first = new Date(year, month, 1).getDay();
-  const day = 1 + ((7 - first) % 7) + (n - 1) * 7;
-  return `${year}-${pad(month + 1)}-${pad(day)}`;
+  return getNextOccurrence({ date_value: birthday, date_type: 'recurring_annual' }).getFullYear() - parseDateOnly(birthday).getFullYear();
 }
 
 function nextFixed(builder: (year: number) => string): string {
@@ -86,12 +97,16 @@ function nextFixed(builder: (year: number) => string): string {
   return parseDateOnly(thisYear) < today ? builder(today.getFullYear() + 1) : thisYear;
 }
 
+function nextMoving(holiday: MovingHoliday, country?: string | null): string {
+  return nextFixed((y) => toDateOnly(movingHolidayDate(holiday, y, country)));
+}
+
 export interface EventTypeMeta {
   label: string;
   emoji: string;
   buildTitle: (personName: string | null) => string;
-  /** Next date for holidays with a fixed calendar date; null when the user picks. */
-  getDefaultDate: () => string | null;
+  /** Next date for holidays that fall on a set day; null when the user picks. */
+  getDefaultDate: (country?: string | null) => string | null;
   fixedDate: boolean;
   autoTitle: boolean;
 }
@@ -126,7 +141,7 @@ export const EVENT_TYPE_META: Record<EventType, EventTypeMeta> = {
     label: "Mother's Day",
     emoji: '💐',
     buildTitle: (n) => (n ? `Mother's Day for ${n}` : "Mother's Day"),
-    getDefaultDate: () => nextFixed((y) => nthSunday(y, 4, 2)),
+    getDefaultDate: (country) => nextMoving('mothers_day', country),
     fixedDate: true,
     autoTitle: true,
   },
@@ -134,7 +149,7 @@ export const EVENT_TYPE_META: Record<EventType, EventTypeMeta> = {
     label: "Father's Day",
     emoji: '👔',
     buildTitle: (n) => (n ? `Father's Day for ${n}` : "Father's Day"),
-    getDefaultDate: () => nextFixed((y) => nthSunday(y, 5, 3)),
+    getDefaultDate: (country) => nextMoving('fathers_day', country),
     fixedDate: true,
     autoTitle: true,
   },

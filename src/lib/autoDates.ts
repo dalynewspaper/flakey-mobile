@@ -1,4 +1,4 @@
-import { EVENT_TYPES_ORDER, type EventType } from './dates';
+import { EVENT_TYPE_META, EVENT_TYPES_ORDER, type EventType } from './dates';
 import type { RelationshipType } from './people';
 
 /**
@@ -14,14 +14,6 @@ export interface AutoDate {
   label: string;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-function nthSunday(year: number, month: number, n: number): string {
-  const first = new Date(year, month, 1).getDay();
-  const day = 1 + ((7 - first) % 7) + (n - 1) * 7;
-  return `${year}-${pad(month + 1)}-${pad(day)}`;
-}
-
 const MOTHER = ['mom', 'mum', 'mam', 'mammy', 'mommy', 'mummy', 'mother', 'ma', 'mama', 'mamá', 'maman', 'mutter', 'mãe'];
 const FATHER = ['dad', 'daddy', 'da', 'dada', 'father', 'pa', 'papa', 'papá', 'père', 'vater', 'pai', 'pops'];
 
@@ -33,7 +25,12 @@ export function inferParentKind(name: string): 'mother' | 'father' | null {
   return null;
 }
 
-export function buildAutoDates(person: { firstName: string; relationshipType: RelationshipType; birthday?: string | null }): AutoDate[] {
+export function buildAutoDates(person: {
+  firstName: string;
+  relationshipType: RelationshipType;
+  birthday?: string | null;
+  country?: string | null;
+}): AutoDate[] {
   const year = new Date().getFullYear();
   const name = person.firstName;
   const dates: AutoDate[] = [];
@@ -55,7 +52,7 @@ export function buildAutoDates(person: { firstName: string; relationshipType: Re
         dates.push({
           title: `Mother's Day for ${name}`,
           eventType: 'mothers_day',
-          dateValue: nthSunday(year, 4, 2),
+          dateValue: EVENT_TYPE_META.mothers_day.getDefaultDate(person.country)!,
           importance: 4,
           label: "Mother's Day",
         });
@@ -63,7 +60,7 @@ export function buildAutoDates(person: { firstName: string; relationshipType: Re
         dates.push({
           title: `Father's Day for ${name}`,
           eventType: 'fathers_day',
-          dateValue: nthSunday(year, 5, 3),
+          dateValue: EVENT_TYPE_META.fathers_day.getDefaultDate(person.country)!,
           importance: 4,
           label: "Father's Day",
         });

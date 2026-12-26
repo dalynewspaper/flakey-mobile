@@ -1,4 +1,4 @@
-import { EVENT_TYPE_META, parseDateOnly, type DateType, type EventType } from './dates';
+import { EVENT_TYPE_META, getNextOccurrence, occurrenceInYear, parseDateOnly, type DateType, type EventType } from './dates';
 import type { RelationshipType } from './people';
 import { handledKey, type HandledMap } from './handled';
 import { isSharedDay, joinNames } from './sharedDays';
@@ -48,6 +48,8 @@ export interface ReminderEvent {
   personPhone?: string | null;
   /** Who they are to you; decides how many reminders a date gets. No person = standard. */
   relationship?: RelationshipType | null;
+  /** Whose Mother's Day and Father's Day to use. */
+  country?: string | null;
   /** Done or snoozed occurrences, from swiping on Today. */
   handled?: HandledMap;
 }
@@ -86,26 +88,15 @@ function reminderBody(daysBefore: number, personName: string | null): string {
   return `Plenty of time to plan something for ${who}.`;
 }
 
-/** Next occurrence on or after `now`'s calendar day (yearly dates roll forward). */
-function nextOccurrenceFrom(dateValue: string, dateType: DateType, now: Date): Date {
-  const date = parseDateOnly(dateValue);
-  if (dateType !== 'recurring_annual') return date;
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const next = new Date(today.getFullYear(), date.getMonth(), date.getDate());
-  if (next < today) next.setFullYear(today.getFullYear() + 1);
-  return next;
-}
-
 /** Pure planner: every future reminder for the given events, soonest first, capped. */
 export function planReminders(events: ReminderEvent[], now: Date = new Date(), limit = MAX_SCHEDULED): PlannedReminder[] {
   const planned: PlannedReminder[] = [];
   for (const e of events) {
     if (!e.date_value) continue;
-    const first = nextOccurrenceFrom(e.date_value, e.date_type, now);
+    const first = getNextOccurrence(e, now);
     // For yearly dates also plan the following year, so "30 days before"
     // reminders for an occurrence just after today's are still covered.
-    const occurrences =
-      e.date_type === 'recurring_annual' ? [first, new Date(first.getFullYear() + 1, first.getMonth(), first.getDate())] : [first];
+    const occurrences = e.date_type === 'recurring_annual' ? [first, occurrenceInYear(e, first.getFullYear() + 1)] : [first];
     for (const occurrence of occurrences) {
       const handled = e.handled?.[handledKey(e.id, occurrence)];
       if (handled?.done) continue;
@@ -213,7 +204,7 @@ export function planWeeklyDigests(events: ReminderEvent[], now: Date = new Date(
 
     const inWeek = events
       .filter((e) => e.date_value)
-      .map((e) => ({ e, when: nextOccurrenceFrom(e.date_value!, e.date_type, start) }))
+      .map((e) => ({ e, when: getNextOccurrence(e, start) }))
       .filter(({ when }) => when >= start && when < end)
       .sort((a, b) => a.when.getTime() - b.when.getTime());
     if (inWeek.length === 0) continue;

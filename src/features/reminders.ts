@@ -19,6 +19,7 @@ export function toReminderEvents(events: FlakeyEvent[] | undefined): ReminderEve
       date_value: e.date_value,
       date_type: e.date_type,
       event_type: e.event_type,
+      country: e.country,
       personId: e.person_id,
       personName: e.person ? getPersonDisplayName(e.person) : null,
       personPhone: e.person?.phone ?? null,
@@ -51,6 +52,7 @@ export function useLocalReminderSync() {
         date_value: e.date_value,
         date_type: e.date_type,
         event_type: e.event_type,
+        country: e.country,
         personName: e.person ? getPersonDisplayName(e.person) : null,
       })),
     );

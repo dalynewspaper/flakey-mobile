@@ -100,7 +100,7 @@ export function SharedDayRow({ events, triage }: { events: UpcomingEvent[]; tria
         <Row
           onPress={() => setOpen(!open)}
           expanded={open}
-          leading={<DateTile date={getNextOccurrence(first.date_value!, first.date_type)} />}
+          leading={<DateTile date={getNextOccurrence(first)} />}
           title={EVENT_TYPE_META[first.event_type].label}
           subtitle={joinNames(names, 2) || undefined}
           trailing={<DaysBadge days={first.daysUntil} label={describeDaysUntil(first.daysUntil)} />}
@@ -149,7 +149,7 @@ export function UpcomingRow({
   triage?: Triage;
 }) {
   const quick = usePersonQuickActions();
-  const next = getNextOccurrence(event.date_value!, event.date_type);
+  const next = getNextOccurrence(event);
   const who = event.person ? getPersonDisplayName(event.person) : null;
   const opensPerson = !!event.person_id && !onPerson;
   // On a person's own page the rows are their dates, so no person shortcuts there.

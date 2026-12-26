@@ -226,7 +226,7 @@ function NextUpCard({
     );
   }
   const what = next.event_type === 'custom' ? next.title : EVENT_TYPE_META[next.event_type].label;
-  const when = getNextOccurrence(next.date_value!, next.date_type);
+  const when = getNextOccurrence(next);
   const nextBirthday = next.event_type === 'birthday' ? birthdayFor(next) : null;
   const turning = nextBirthday ? upcomingAge(nextBirthday) : null;
   const soon = next.daysUntil <= 7;

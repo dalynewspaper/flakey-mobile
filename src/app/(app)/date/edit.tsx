@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useDeleteEvent, useEvent, useEvents, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
+import { useDeleteEvent, useEvent, useEvents, useHolidayCountry, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
 import { openComposer } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { suggestEventTypes } from '@/lib/autoDates';
 import { EVENT_TYPE_META, type DateType, type EventType } from '@/lib/dates';
+import { HOLIDAY_COUNTRIES, isMovingHoliday } from '@/lib/holidays';
 import { getPersonDisplayName } from '@/lib/people';
 import { haptics } from '@/lib/haptics';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
@@ -37,14 +38,17 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
   const remove = useDeleteEvent();
 
   const events = useEvents();
+  const { country } = useHolidayCountry();
   // null until the user picks: a new date starts on the best suggestion for this person.
   const [pickedType, setPickedType] = useState<EventType | null>(event?.event_type ?? null);
   const [showAllTypes, setShowAllTypes] = useState(false);
   const [personId, setPersonId] = useState<string | null>(event ? event.person_id : initialPersonId);
   const [title, setTitle] = useState(event?.title ?? '');
   const [titleTouched, setTitleTouched] = useState(!!event);
-  // null means "not picked": holidays then show their fixed date.
-  const [pickedDate, setPickedDate] = useState<string | null>(event?.date_value ?? null);
+  // null means "not picked": holidays then show their own date, which for Mother's and Father's Day moves each year.
+  const [pickedDate, setPickedDate] = useState<string | null>(
+    event && isMovingHoliday(event.event_type) && event.date_type === 'recurring_annual' ? null : (event?.date_value ?? null),
+  );
   const [repeats, setRepeats] = useState<boolean>(event ? event.date_type === 'recurring_annual' : true);
   const [error, setError] = useState<string | null>(null);
   // With a person already chosen (e.g. opened from their page), show just their name; the full list is one tap away.
@@ -61,7 +65,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
   );
   const eventType: EventType = pickedType ?? suggested[0] ?? 'birthday';
   const meta = EVENT_TYPE_META[eventType];
-  const dateValue = pickedDate ?? (meta.fixedDate ? meta.getDefaultDate() : null);
+  const dateValue = pickedDate ?? (meta.fixedDate ? meta.getDefaultDate(country) : null);
   const typesShown = showAllTypes || others.includes(eventType) ? [...suggested, ...others] : suggested;
 
   // Like the web form: the title fills itself in until the user edits it.
@@ -187,7 +191,9 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
         />
         {meta.fixedDate ? (
           <Text variant="caption" muted>
-            {meta.label} falls on the same day for everyone, so the date is set for you.
+            {isMovingHoliday(eventType)
+              ? `Set for ${HOLIDAY_COUNTRIES[country].name}, and it moves each year. You can change the country in Settings.`
+              : `${meta.label} falls on the same day for everyone, so the date is set for you.`}
           </Text>
         ) : null}
 

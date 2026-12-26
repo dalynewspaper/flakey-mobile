@@ -14,10 +14,10 @@ const shift = (days: number) => {
 
 describe('dates', () => {
   it('counts days to the next yearly occurrence', () => {
-    assert.equal(getDaysUntil(`1990-${toDateOnly(new Date()).slice(5)}`, 'recurring_annual'), 0);
-    assert.equal(getDaysUntil(`1985-${toDateOnly(shift(1)).slice(5)}`, 'recurring_annual'), 1);
-    assert.ok(getDaysUntil(`1985-${toDateOnly(shift(-1)).slice(5)}`, 'recurring_annual') >= 364);
-    assert.equal(getDaysUntil(toDateOnly(shift(-1)), 'exact_date'), -1);
+    assert.equal(getDaysUntil({ date_value: `1990-${toDateOnly(new Date()).slice(5)}`, date_type: 'recurring_annual' }), 0);
+    assert.equal(getDaysUntil({ date_value: `1985-${toDateOnly(shift(1)).slice(5)}`, date_type: 'recurring_annual' }), 1);
+    assert.ok(getDaysUntil({ date_value: `1985-${toDateOnly(shift(-1)).slice(5)}`, date_type: 'recurring_annual' }) >= 364);
+    assert.equal(getDaysUntil({ date_value: toDateOnly(shift(-1)), date_type: 'exact_date' }), -1);
   });
 
   it('treats 1904 and earlier as an unknown birth year', () => {

@@ -842,6 +842,7 @@ export type Database = {
           default_currency: string;
           email: string;
           email_reminders_enabled: boolean;
+          holiday_country: string | null;
           id: string;
           name: string | null;
           nudges_channels: string[];
@@ -863,6 +864,7 @@ export type Database = {
           default_currency?: string;
           email: string;
           email_reminders_enabled?: boolean;
+          holiday_country?: string | null;
           id: string;
           name?: string | null;
           nudges_channels?: string[];
@@ -884,6 +886,7 @@ export type Database = {
           default_currency?: string;
           email?: string;
           email_reminders_enabled?: boolean;
+          holiday_country?: string | null;
           id?: string;
           name?: string | null;
           nudges_channels?: string[];

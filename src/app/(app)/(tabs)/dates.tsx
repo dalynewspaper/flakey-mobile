@@ -18,7 +18,7 @@ export default function DatesScreen() {
   const sections = useMemo(() => {
     const groups = new Map<string, UpcomingEvent[]>();
     for (const e of sortUpcoming(events.data, 366)) {
-      const key = getNextOccurrence(e.date_value!, e.date_type).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      const key = getNextOccurrence(e).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
       groups.set(key, [...(groups.get(key) ?? []), e]);
     }
     return [...groups.entries()];

@@ -36,7 +36,7 @@ export default function MessageScreen() {
   const event = events.data?.find((e) => e.id === eventId) ?? null;
   const p = person.data;
   const name = p ? getPersonDisplayName(p) : '';
-  const daysUntil = event?.date_value ? getDaysUntil(event.date_value, event.date_type) : undefined;
+  const daysUntil = event?.date_value ? getDaysUntil(event) : undefined;
 
   const template = p
     ? draftFor({

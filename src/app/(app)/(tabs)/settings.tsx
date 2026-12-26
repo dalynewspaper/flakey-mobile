@@ -5,13 +5,14 @@ import { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useEvents, useProfile } from '@/features/data';
+import { useEvents, useHolidayCountry, useProfile, useSetHolidayCountry } from '@/features/data';
 import { deleteAccount } from '@/features/delete-account';
 import { toReminderEvents } from '@/features/reminders';
 import { REMINDER_HOUR, syncLocalReminders } from '@/lib/localReminders';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
-import { Button, Card, Divider, Row, SectionLabel, Text } from '@/ui';
+import { HOLIDAY_COUNTRIES, type HolidayCountry } from '@/lib/holidays';
+import { Button, Card, Chip, ChipRow, Divider, Row, SectionLabel, Text } from '@/ui';
 import { TabScreen } from '@/ui/tab-screen';
 
 const WEB_APP = 'https://flakey.app';
@@ -30,6 +31,9 @@ export default function SettingsScreen() {
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const { country } = useHolidayCountry();
+  const setCountry = useSetHolidayCountry();
+  const [choosingCountry, setChoosingCountry] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +76,12 @@ export default function SettingsScreen() {
       setDeleting(false);
     }
   };
+
+  const chooseCountry = (next: HolidayCountry) =>
+    setCountry.mutate(next, {
+      onSuccess: () => setChoosingCountry(false),
+      onError: () => Alert.alert("Couldn't change the country", 'Check your connection and try again.'),
+    });
 
   // Two steps on purpose: nothing can bring the account back.
   const confirmDelete = () =>
@@ -125,6 +135,37 @@ export default function SettingsScreen() {
             Email and WhatsApp reminders are managed on flakey.app.
           </Text>
           <Button title="Reminder settings on the web" variant="ghost" onPress={() => WebBrowser.openBrowserAsync(`${WEB_APP}/settings`)} />
+        </Card>
+      </View>
+
+      <View style={{ gap: Spacing.sm }}>
+        <SectionLabel>Mother&apos;s and Father&apos;s Day</SectionLabel>
+        <Card style={{ paddingVertical: Spacing.xs }}>
+          <Row
+            title={HOLIDAY_COUNTRIES[country].name}
+            subtitle="These days differ between countries"
+            expanded={choosingCountry}
+            onPress={() => setChoosingCountry(!choosingCountry)}
+            trailing={
+              <Text variant="caption" muted>
+                {choosingCountry ? 'Close' : 'Change'}
+              </Text>
+            }
+          />
+          {choosingCountry ? (
+            <View style={{ paddingBottom: Spacing.md }}>
+              <ChipRow>
+                {(Object.keys(HOLIDAY_COUNTRIES) as HolidayCountry[]).map((code) => (
+                  <Chip
+                    key={code}
+                    label={HOLIDAY_COUNTRIES[code].name}
+                    selected={code === country}
+                    onPress={setCountry.isPending ? undefined : () => chooseCountry(code)}
+                  />
+                ))}
+              </ChipRow>
+            </View>
+          ) : null}
         </Card>
       </View>
 

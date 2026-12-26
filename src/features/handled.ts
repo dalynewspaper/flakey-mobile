@@ -11,8 +11,8 @@ export function readHandled(userId: string | null | undefined): HandledMap {
   return userId ? readDeviceValue<HandledMap>(syncKeys(userId).handled, {}) : {};
 }
 
-type Dated = Pick<FlakeyEvent, 'id' | 'date_value' | 'date_type'>;
-const occurrenceOf = (e: Dated) => getNextOccurrence(e.date_value!, e.date_type);
+type Dated = Pick<FlakeyEvent, 'id' | 'date_value' | 'date_type' | 'event_type' | 'country'>;
+const occurrenceOf = (e: Dated) => getNextOccurrence(e);
 
 /**
  * Swipe a date on Today to mark it done or snooze it to tomorrow. Kept per

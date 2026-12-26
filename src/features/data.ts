@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getLocales } from 'expo-localization';
+import { useCallback, useEffect } from 'react';
 
 import { buildAutoDates } from '@/lib/autoDates';
 import { normalizePhone } from '@/lib/phone';
 import type { Database } from '@/lib/database.types';
 import { getDaysUntil, type DateType, type EventType } from '@/lib/dates';
+import { asHolidayCountry, DEFAULT_COUNTRY, type HolidayCountry } from '@/lib/holidays';
 import type { RelationshipType } from '@/lib/people';
 import { supabase } from '@/lib/supabase';
 import { removeAllPhotosOf } from './photos';
@@ -24,10 +27,13 @@ export type FlakeyEvent = Tables['events']['Row'] & {
     relationship_type: RelationshipType;
     avatar_url: string | null;
   } | null;
+  /** Whose Mother's Day and Father's Day this date follows. */
+  country?: string | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
-const EVENT_SELECT = '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted, relationship_type, avatar_url)';
+const EVENT_SELECT =
+  '*, person:people(id, first_name, last_name, nickname, birthday, phone, reminders_muted, relationship_type, avatar_url)';
 
 function useUserId(): string | undefined {
   return useAuth().user?.id;
@@ -41,11 +47,7 @@ export function usePeople() {
     queryKey: ['people', userId],
     enabled: !!userId,
     queryFn: async (): Promise<Person[]> => {
-      const { data, error } = await supabase
-        .from('people')
-        .select('*')
-        .eq('user_id', userId!)
-        .order('first_name', { ascending: true });
+      const { data, error } = await supabase.from('people').select('*').eq('user_id', userId!).order('first_name', { ascending: true });
       if (error) throw error;
       return data ?? [];
     },
@@ -58,12 +60,7 @@ export function usePerson(personId: string | undefined) {
     queryKey: ['person', personId],
     enabled: !!userId && !!personId,
     queryFn: async (): Promise<Person | null> => {
-      const { data, error } = await supabase
-        .from('people')
-        .select('*')
-        .eq('id', personId!)
-        .eq('user_id', userId!)
-        .maybeSingle();
+      const { data, error } = await supabase.from('people').select('*').eq('id', personId!).eq('user_id', userId!).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -83,6 +80,7 @@ export interface PersonInput {
 
 export function useCreatePerson() {
   const userId = useUserId();
+  const { country } = useHolidayCountry();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: PersonInput & { avatar?: string | null }): Promise<{ person: Person; addedDates: string[] }> => {
@@ -110,6 +108,7 @@ export function useCreatePerson() {
         firstName: data.first_name,
         relationshipType: data.relationship_type,
         birthday: data.birthday,
+        country,
       });
       const addedDates: string[] = [];
       if (autoDates.length > 0) {
@@ -147,7 +146,9 @@ export function useImportPeople() {
   const userId = useUserId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (people: { firstName: string; lastName: string | null; birthday: string; phone?: string | null }[]): Promise<number> => {
+    mutationFn: async (
+      people: { firstName: string; lastName: string | null; birthday: string; phone?: string | null }[],
+    ): Promise<number> => {
       if (!userId) throw new Error('Not signed in');
       let added = 0;
       for (let i = 0; i < people.length; i += 100) {
@@ -208,13 +209,7 @@ export function useUpdatePerson() {
       if (input.interests !== undefined) update.interests = input.interests;
       if (input.phone !== undefined) update.phone = normalizePhone(input.phone);
       if (input.lastName !== undefined) update.last_name = input.lastName?.trim() || null;
-      const { data, error } = await supabase
-        .from('people')
-        .update(update)
-        .eq('id', id)
-        .eq('user_id', userId)
-        .select()
-        .single();
+      const { data, error } = await supabase.from('people').update(update).eq('id', id).eq('user_id', userId).select().single();
       if (error) throw error;
       return data;
     },
@@ -268,17 +263,21 @@ export function useDeletePerson() {
 
 // ---------- Key dates (events) ----------
 
+/** Stamps each date with the country whose Mother's Day and Father's Day apply. */
+function useWithCountry() {
+  const { country } = useHolidayCountry();
+  return useCallback((events: FlakeyEvent[]) => events.map((e) => ({ ...e, country })), [country]);
+}
+
 export function useEvents() {
   const userId = useUserId();
+  const withCountry = useWithCountry();
   return useQuery({
     queryKey: ['events', userId],
     enabled: !!userId,
+    select: withCountry,
     queryFn: async (): Promise<FlakeyEvent[]> => {
-      const { data, error } = await supabase
-        .from('events')
-        .select(EVENT_SELECT)
-        .eq('user_id', userId!)
-        .eq('is_active', true);
+      const { data, error } = await supabase.from('events').select(EVENT_SELECT).eq('user_id', userId!).eq('is_active', true);
       if (error) throw error;
       return (data ?? []) as FlakeyEvent[];
     },
@@ -293,7 +292,7 @@ export interface UpcomingEvent extends FlakeyEvent {
 export function sortUpcoming(events: FlakeyEvent[] | undefined, daysAhead = Infinity): UpcomingEvent[] {
   return (events ?? [])
     .filter((e) => !!e.date_value)
-    .map((e) => ({ ...e, daysUntil: getDaysUntil(e.date_value!, e.date_type) }))
+    .map((e) => ({ ...e, daysUntil: getDaysUntil(e) }))
     .filter((e) => e.daysUntil >= 0 && e.daysUntil <= daysAhead)
     .sort((a, b) => a.daysUntil - b.daysUntil);
 }
@@ -304,12 +303,7 @@ export function useEvent(eventId: string | undefined) {
     queryKey: ['events', 'one', eventId],
     enabled: !!userId && !!eventId,
     queryFn: async (): Promise<FlakeyEvent | null> => {
-      const { data, error } = await supabase
-        .from('events')
-        .select(EVENT_SELECT)
-        .eq('id', eventId!)
-        .eq('user_id', userId!)
-        .maybeSingle();
+      const { data, error } = await supabase.from('events').select(EVENT_SELECT).eq('id', eventId!).eq('user_id', userId!).maybeSingle();
       if (error) throw error;
       return data as FlakeyEvent | null;
     },
@@ -375,6 +369,49 @@ export function useProfile() {
       return data;
     },
   });
+}
+
+/** The phone's own region, when it's one we know the holidays for. */
+function phoneCountry(): HolidayCountry | null {
+  return asHolidayCountry(getLocales()[0]?.regionCode);
+}
+
+/** Whose Mother's Day and Father's Day to use: your choice in Settings, else the phone's region. */
+export function useHolidayCountry() {
+  const profile = useProfile();
+  return { country: asHolidayCountry(profile.data?.holiday_country) ?? phoneCountry() ?? DEFAULT_COUNTRY };
+}
+
+export function useSetHolidayCountry() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (country: HolidayCountry) => {
+      if (!userId) throw new Error('Not signed in');
+      const { error } = await supabase.from('profiles').update({ holiday_country: country }).eq('id', userId);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['profile'] }),
+  });
+}
+
+/** Saves the phone's region once, so email and WhatsApp reminders use the same days. Never replaces a choice. */
+export function useSaveDetectedCountry() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  const unset = useProfile().data?.holiday_country === null;
+  useEffect(() => {
+    const country = phoneCountry();
+    if (!userId || !unset || !country) return;
+    supabase
+      .from('profiles')
+      .update({ holiday_country: country })
+      .eq('id', userId)
+      .is('holiday_country', null)
+      .then(({ error }) => {
+        if (!error) qc.invalidateQueries({ queryKey: ['profile'] });
+      });
+  }, [userId, unset, qc]);
 }
 
 // ---------- Ask-for-birthday links ----------
