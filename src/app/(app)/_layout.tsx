@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAccountSync } from '@/features/account-sync';
 import { useHomeScreenActions } from '@/features/home-actions';
 import { useReminderTapRouting } from '@/features/reminder-taps';
 import { useOnboardingGate } from '@/features/onboarding';
@@ -18,6 +19,7 @@ const NATIVE_ZOOM = Platform.OS === 'ios' && parseInt(String(Platform.Version), 
 export default function AppLayout() {
   const t = useTheme();
   const { user } = useAuth();
+  useAccountSync();
   useLocalReminderSync();
   useReminderTapRouting();
   useHomeScreenActions();

@@ -32,6 +32,12 @@ export function useReminderTapRouting() {
     const data = (content.data ?? {}) as Record<string, unknown>;
     const eventId = eventIdFromNotification(lastResponse);
 
+    // One reminder for several people: Today lists them, each with a Message button.
+    if (data.shared === true && actionIdentifier !== ACTION_LATER) {
+      router.navigate('/');
+      return;
+    }
+
     if (actionIdentifier === ACTION_MESSAGE) {
       // For a person: the composer, with drafts written for them.
       if (eventId && typeof data.person_name === 'string') {
@@ -63,7 +69,10 @@ export function useReminderTapRouting() {
         trigger: { type: SchedulableTriggerInputTypes.DATE, date: when, channelId: 'reminders' },
       })
         .then(() =>
-          Alert.alert('Okay, later', `I'll remind you again at ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`),
+          Alert.alert(
+            'Okay, later',
+            `I'll remind you again at ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`,
+          ),
         )
         .catch(() => undefined);
       return;

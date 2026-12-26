@@ -7,28 +7,34 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useDeviceValue } from '@/lib/device-store';
+import { readDeviceValue, useDeviceValue } from '@/lib/device-store';
 import { haptics } from '@/lib/haptics';
 import { getPersonDisplayName } from '@/lib/people';
 import { livePins, movePin, togglePin } from '@/lib/pins';
 import { useAuth } from '@/providers/auth';
 import { Avatar, SectionLabel, Text } from '@/ui';
 
+import { savePins, syncKeys } from './account-sync';
 import { usePeople, type Person } from './data';
 
-/** The people you pin, in your order. Kept on this phone. */
+/** The people you pin, in your order. Shared between your devices. */
 export function usePins() {
   const userId = useAuth().user?.id;
-  const [order, setOrder] = useDeviceValue<string[]>(userId ? `flakey.pins.${userId}` : undefined, []);
+  const key = userId ? syncKeys(userId).pins : undefined;
+  const [order] = useDeviceValue<string[]>(key, []);
+  // From the latest saved order, not this render's, in case another device just changed it.
+  const change = (next: (current: string[]) => string[]) => {
+    if (userId && key) savePins(userId, next(readDeviceValue<string[]>(key, [])));
+  };
   return {
     order,
     isPinned: (id: string) => order.includes(id),
     toggle: (id: string) => {
       haptics.select();
-      setOrder(togglePin(order, id));
+      change((current) => togglePin(current, id));
     },
     /** Reorders within `current` (the pins that still exist), saving the result. */
-    move: (current: string[], id: string, to: number) => setOrder(movePin(current, id, to)),
+    move: (current: string[], id: string, to: number) => change(() => movePin(current, id, to)),
   };
 }
 

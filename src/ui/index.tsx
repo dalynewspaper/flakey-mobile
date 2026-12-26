@@ -380,6 +380,7 @@ export function Row({
   menu,
   zoomLeading,
   titleLines = 1,
+  expanded,
 }: {
   leading?: ReactNode;
   title: string;
@@ -399,6 +400,8 @@ export function Row({
   zoomLeading?: boolean;
   /** How many lines the title may take before it is cut off. */
   titleLines?: number;
+  /** For rows that open in place: tells screen readers whether they are open. */
+  expanded?: boolean;
 }) {
   const t = useTheme();
   const withPreview = !!href && Platform.OS === 'ios';
@@ -411,6 +414,7 @@ export function Row({
   const body = (
     <Pressable
       accessibilityRole={press ? 'button' : undefined}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={withPreview ? undefined : press}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}

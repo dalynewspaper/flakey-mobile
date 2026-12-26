@@ -1,6 +1,7 @@
 import { EVENT_TYPE_META, parseDateOnly, type DateType, type EventType } from './dates';
 import type { RelationshipType } from './people';
 import { handledKey, type HandledMap } from './handled';
+import { isSharedDay, joinNames } from './sharedDays';
 
 /**
  * Pure planning for on-device reminders (no Expo imports, so it can be unit
@@ -64,6 +65,8 @@ export interface PlannedReminder {
   personPhone: string | null;
   eventType: EventType;
   eventTitle: string;
+  /** One reminder for several people's Christmas: tapping opens Today, which lists them. */
+  shared: boolean;
 }
 
 /** Mirrors composeReminderTitle in the server's send-event-reminders. */
@@ -129,11 +132,51 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           personPhone: e.personPhone ?? null,
           eventType: e.event_type ?? 'custom',
           eventTitle: e.title,
+          shared: false,
         });
       }
     }
   }
-  return planned.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime()).slice(0, limit);
+  // Merge before the cap, so shared days also leave room for more reminders.
+  return mergeSharedDays(planned)
+    .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime())
+    .slice(0, limit);
+}
+
+/** Several people's Christmas at the same moment becomes one reminder naming them all. */
+function mergeSharedDays(planned: PlannedReminder[]): PlannedReminder[] {
+  const merged: PlannedReminder[] = [];
+  const groups = new Map<string, PlannedReminder[]>();
+  for (const p of planned) {
+    if (!isSharedDay(p.eventType)) {
+      merged.push(p);
+      continue;
+    }
+    const key = `${p.eventType}:${p.fireAt.getTime()}:${p.daysBefore}`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  for (const group of groups.values()) {
+    const [first] = group;
+    if (group.length === 1) {
+      merged.push(first);
+      continue;
+    }
+    const label = EVENT_TYPE_META[first.eventType].label;
+    const names = [...new Set(group.flatMap((p) => (p.personName ? [p.personName] : [])))];
+    const who = names.length ? joinNames(names) : null;
+    merged.push({
+      ...first,
+      id: `${ID_PREFIX}shared:${first.eventType}:${toKey(first.fireAt)}:${first.daysBefore}`,
+      title: reminderTitle(first.daysBefore, label, null, first.eventType),
+      body: first.daysBefore === 0 && who ? `Say hello to ${who}.` : reminderBody(first.daysBefore, who),
+      personId: null,
+      personName: null,
+      personPhone: null,
+      eventTitle: label,
+      shared: true,
+    });
+  }
+  return merged;
 }
 
 /** "Remind me later" from a notification: 7pm today, or two hours from now if it's already evening. */
@@ -175,14 +218,22 @@ export function planWeeklyDigests(events: ReminderEvent[], now: Date = new Date(
       .sort((a, b) => a.when.getTime() - b.when.getTime());
     if (inWeek.length === 0) continue;
 
-    const label = ({ e, when }: (typeof inWeek)[number]) => `${e.personName ?? e.title} (${WEEKDAY[when.getDay()]})`;
-    const shown = inWeek.slice(0, 3).map(label);
-    const more = inWeek.length - shown.length;
+    // Five people's Christmas is one date in the week, called Christmas.
+    const labels = new Map<string, string>();
+    for (const { e, when } of inWeek) {
+      const day = WEEKDAY[when.getDay()];
+      const type = e.event_type ?? 'custom';
+      if (isSharedDay(type)) labels.set(`${type}:${toKey(when)}`, `${EVENT_TYPE_META[type].label} (${day})`);
+      else labels.set(e.id, `${e.personName ?? e.title} (${day})`);
+    }
+    const all = [...labels.values()];
+    const shown = all.slice(0, 3);
+    const more = all.length - shown.length;
     const list = shown.length === 1 ? shown[0] : `${shown.slice(0, -1).join(', ')}${more > 0 ? ', ' : ' and '}${shown[shown.length - 1]}`;
     digests.push({
       id: `${ID_PREFIX}digest:${toKey(sunday)}`,
       fireAt,
-      title: inWeek.length === 1 ? 'One date this week' : `${inWeek.length} dates this week`,
+      title: all.length === 1 ? 'One date this week' : `${all.length} dates this week`,
       body: more > 0 ? `${list} and ${more} more.` : `${list}.`,
     });
   }

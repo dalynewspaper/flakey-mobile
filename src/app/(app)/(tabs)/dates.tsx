@@ -4,8 +4,9 @@ import { View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { sortUpcoming, useEvents, type UpcomingEvent } from '@/features/data';
-import { UpcomingRow } from '@/features/upcoming-row';
+import { SharedDayRow, UpcomingRow } from '@/features/upcoming-row';
 import { getNextOccurrence } from '@/lib/dates';
+import { groupSharedDays } from '@/lib/sharedDays';
 import { AddButton, Button, Card, Divider, EmptyState, ErrorNotice, Loading, SectionLabel } from '@/ui';
 import { TabScreen } from '@/ui/tab-screen';
 
@@ -45,10 +46,10 @@ export default function DatesScreen() {
           <View key={month} style={{ gap: Spacing.sm }}>
             <SectionLabel>{month}</SectionLabel>
             <Card style={{ paddingVertical: Spacing.xs }}>
-              {items.map((e, i) => (
-                <View key={e.id}>
+              {groupSharedDays(items).map(({ key, events: dates }, i) => (
+                <View key={key}>
                   {i > 0 ? <Divider /> : null}
-                  <UpcomingRow event={e} />
+                  {dates.length > 1 ? <SharedDayRow events={dates} /> : <UpcomingRow event={dates[0]} />}
                 </View>
               ))}
             </Card>

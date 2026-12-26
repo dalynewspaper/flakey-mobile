@@ -1,4 +1,5 @@
-import { describeDaysUntil, parseDateOnly, type DateType } from './dates';
+import { describeDaysUntil, EVENT_TYPE_META, parseDateOnly, type DateType, type EventType } from './dates';
+import { groupSharedDays, joinNames } from './sharedDays';
 
 /**
  * Data for the home and lock screen widgets. Widgets can't run app code, so
@@ -25,7 +26,7 @@ export interface WidgetSourceEvent {
   title: string;
   date_value: string | null;
   date_type: DateType;
-  event_type: string;
+  event_type: EventType;
   personName: string | null;
 }
 
@@ -46,24 +47,28 @@ function nextOccurrence(dateValue: string, dateType: DateType, from: Date): Date
 /** The next `limit` dates as seen on `day`. */
 export function widgetPropsFor(events: WidgetSourceEvent[], day: Date, limit = 3): WidgetProps {
   const from = startOfDay(day);
-  const items = events
-    .flatMap((e) => {
+  const dated = events
+    .flatMap((e, i) => {
       if (!e.date_value) return [];
       const next = nextOccurrence(e.date_value, e.date_type, from);
       if (!next) return [];
-      const days = Math.round((next.getTime() - from.getTime()) / 86_400_000);
-      return [{ e, next, days }];
+      return [{ ...e, id: String(i), next, daysUntil: Math.round((next.getTime() - from.getTime()) / 86_400_000) }];
     })
-    .sort((a, b) => a.days - b.days || a.e.title.localeCompare(b.e.title))
+    .sort((a, b) => a.daysUntil - b.daysUntil || a.title.localeCompare(b.title));
+  const items = groupSharedDays(dated)
     .slice(0, limit)
-    .map(({ e, next, days }) => ({
-      name: e.personName ?? e.title,
-      label: e.personName ? (e.event_type === 'birthday' ? 'Birthday' : e.title) : 'Key date',
-      when: describeDaysUntil(days),
-      day: String(next.getDate()),
-      month: MONTHS[next.getMonth()],
-      soon: days <= 7,
-    }));
+    .map(({ events: [e, ...rest] }) => {
+      const names = [e, ...rest].flatMap((x) => (x.personName ? [x.personName] : []));
+      const shared = rest.length > 0;
+      return {
+        name: shared ? EVENT_TYPE_META[e.event_type].label : (e.personName ?? e.title),
+        label: shared ? joinNames(names, 2) : e.personName ? (e.event_type === 'birthday' ? 'Birthday' : e.title) : 'Key date',
+        when: describeDaysUntil(e.daysUntil),
+        day: String(e.next.getDate()),
+        month: MONTHS[e.next.getMonth()],
+        soon: e.daysUntil <= 7,
+      };
+    });
   return { items };
 }
 

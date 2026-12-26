@@ -5,16 +5,16 @@ import { useCallback, useSyncExternalStore } from 'react';
  * Small JSON values kept on this phone (AsyncStorage), shared live between
  * every component that reads the same key. Loads lazily on first use.
  */
-type Entry = { value: unknown; loaded: boolean; listeners: Set<() => void> };
+type Entry = { value: unknown; loaded: boolean; ready: Promise<void>; listeners: Set<() => void> };
 const entries = new Map<string, Entry>();
 
 function entry(key: string): Entry {
   let e = entries.get(key);
   if (!e) {
-    e = { value: undefined, loaded: false, listeners: new Set() };
+    e = { value: undefined, loaded: false, ready: Promise.resolve(), listeners: new Set() };
     entries.set(key, e);
     const created = e;
-    AsyncStorage.getItem(key)
+    created.ready = AsyncStorage.getItem(key)
       .then((raw) => {
         // A write that landed before the read finished wins.
         if (!created.loaded) created.value = raw ? JSON.parse(raw) : undefined;
@@ -26,6 +26,11 @@ function entry(key: string): Entry {
       });
   }
   return e;
+}
+
+/** Resolves once the stored value has been read, so `readDeviceValue` is the real thing. */
+export function loadDeviceValue(key: string): Promise<void> {
+  return entry(key).ready;
 }
 
 export function readDeviceValue<T>(key: string, fallback: T): T {

@@ -6,6 +6,7 @@ import { Alert, Linking, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useEvents, useProfile } from '@/features/data';
+import { deleteAccount } from '@/features/delete-account';
 import { toReminderEvents } from '@/features/reminders';
 import { REMINDER_HOUR, syncLocalReminders } from '@/lib/localReminders';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
   const events = useEvents();
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,6 +61,37 @@ export default function SettingsScreen() {
       { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
     ]);
 
+  const runDelete = async () => {
+    if (!user) return;
+    setDeleting(true);
+    try {
+      await deleteAccount(user.id);
+    } catch (e) {
+      Alert.alert("Couldn't delete your account", e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Two steps on purpose: nothing can bring the account back.
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete your account?',
+      'This removes your people, key dates, photos and reminders from Flakey, on this phone and on flakey.app. Your phone contacts are not touched.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Delete for good?', 'This cannot be undone.', [
+              { text: 'Keep my account', style: 'cancel' },
+              { text: 'Delete account', style: 'destructive', onPress: runDelete },
+            ]),
+        },
+      ],
+    );
+
   return (
     <TabScreen title="Settings">
       <View style={{ gap: Spacing.sm }}>
@@ -84,8 +117,8 @@ export default function SettingsScreen() {
             />
           ) : null}
           <Text variant="caption" muted>
-            At {REMINDER_HOUR}am. Partners, parents, siblings and children: 30, 10, 3 and 1 days before, and on the day.
-            Everyone else: the day before and on the day. Plus a Sunday-evening look at the week ahead. Works offline.
+            At {REMINDER_HOUR}am. Partners, parents, siblings and children: 30, 10, 3 and 1 days before, and on the day. Everyone else: the
+            day before and on the day. Plus a Sunday-evening look at the week ahead. Works offline.
           </Text>
           <Divider />
           <Text variant="caption" muted>
@@ -104,7 +137,8 @@ export default function SettingsScreen() {
         </Card>
       </View>
 
-      <Button title="Sign out" variant="danger" onPress={confirmSignOut} />
+      <Button title="Sign out" variant="secondary" onPress={confirmSignOut} disabled={deleting} />
+      <Button title="Delete account" variant="danger" onPress={confirmDelete} loading={deleting} />
       <Text variant="caption" muted style={{ textAlign: 'center' }}>
         Flakey {Application.nativeApplicationVersion ?? ''}
       </Text>

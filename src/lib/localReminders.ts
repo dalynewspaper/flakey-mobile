@@ -51,10 +51,11 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
   const plan = planReminders(events);
   const digests = planWeeklyDigests(events);
   const signature =
-    'v5\n' +
-    [...plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}`), ...digests.map((d) => `${d.id}@${d.fireAt.getTime()}|${d.body}`)].join(
-      '\n',
-    );
+    'v6\n' +
+    [
+      ...plan.map((p) => `${p.id}@${p.fireAt.getTime()}|${p.title}|${p.body}`),
+      ...digests.map((d) => `${d.id}@${d.fireAt.getTime()}|${d.body}`),
+    ].join('\n');
   const previous = await AsyncStorage.getItem(SIGNATURE_KEY);
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const ours = scheduled.filter((n) => n.identifier.startsWith(ID_PREFIX));
@@ -77,6 +78,7 @@ export async function syncLocalReminders(events: ReminderEvent[]): Promise<numbe
           person_phone: p.personPhone,
           event_type: p.eventType,
           event_title: p.eventTitle,
+          shared: p.shared,
         },
       },
       trigger: { type: SchedulableTriggerInputTypes.DATE, date: p.fireAt, channelId: 'reminders' },

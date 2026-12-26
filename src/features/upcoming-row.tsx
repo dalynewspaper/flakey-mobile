@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Fonts, Radius } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeDaysUntil, getNextOccurrence } from '@/lib/dates';
+import { describeDaysUntil, EVENT_TYPE_META, getNextOccurrence } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
-import { DaysBadge, Row, Text } from '@/ui';
+import { joinNames } from '@/lib/sharedDays';
+import { Avatar, DaysBadge, Row, Text } from '@/ui';
 import { ChatIcon } from '@/ui/icons';
 import { SwipeRow } from '@/ui/swipe-row';
 
@@ -50,6 +52,83 @@ function DateTile({ date }: { date: Date }) {
   );
 }
 
+function MessageButton({ event, name }: { event: UpcomingEvent; name: string }) {
+  const router = useRouter();
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Message ${name}`}
+      hitSlop={8}
+      onPress={() => openComposer(router, { personId: event.person_id, eventId: event.id })}
+      style={({ pressed }) => ({
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: t.border,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.6 : 1,
+        transform: [{ scale: pressed ? 0.92 : 1 }],
+      })}>
+      <ChatIcon color={t.textStrong} />
+    </Pressable>
+  );
+}
+
+type Triage = { done: () => void; snooze?: () => void };
+
+const triageActions = (triage: Triage) => ({
+  start: { label: 'Done', onPress: triage.done, tone: 'accent' as const },
+  end: triage.snooze ? { label: 'Snooze', onPress: triage.snooze, tone: 'ink' as const } : undefined,
+});
+
+/**
+ * Christmas for five people is one row. Tap to see who, with a Message button
+ * for each. Swiping on Today marks the whole day done or snoozed.
+ */
+export function SharedDayRow({ events, triage }: { events: UpcomingEvent[]; triage?: Triage }) {
+  const [open, setOpen] = useState(false);
+  const quick = usePersonQuickActions();
+  const [first] = events;
+  const names = events.flatMap((e) => (e.person ? [getPersonDisplayName(e.person)] : []));
+  const swipe = triage ? triageActions(triage) : {};
+  return (
+    <View>
+      <SwipeRow {...swipe}>
+        <Row
+          onPress={() => setOpen(!open)}
+          expanded={open}
+          leading={<DateTile date={getNextOccurrence(first.date_value!, first.date_type)} />}
+          title={EVENT_TYPE_META[first.event_type].label}
+          subtitle={joinNames(names, 2) || undefined}
+          trailing={<DaysBadge days={first.daysUntil} label={describeDaysUntil(first.daysUntil)} />}
+        />
+      </SwipeRow>
+      {open ? (
+        <View style={{ paddingLeft: Spacing.xl }}>
+          {events.map((e) => {
+            const name = e.person ? getPersonDisplayName(e.person) : null;
+            return (
+              <Row
+                key={e.id}
+                href={
+                  e.person_id ? { pathname: '/person/[id]', params: { id: e.person_id } } : { pathname: '/date/edit', params: { id: e.id } }
+                }
+                menu={quick(e.person, e.id).menu}
+                leading={e.person ? <Avatar person={e.person} size={36} /> : undefined}
+                title={name ?? e.title}
+                action={name ? <MessageButton event={e} name={name} /> : undefined}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * A date in a list. Tapping opens the person's page (or the date itself when
  * it isn't tied to anyone). On a person's own page, pass `onPerson` so rows
@@ -67,10 +146,8 @@ export function UpcomingRow({
   messageable?: boolean;
   onPerson?: boolean;
   /** Today's list: swipe right for Done, left to snooze until tomorrow, in place of Call and Message. */
-  triage?: { done: () => void; snooze?: () => void };
+  triage?: Triage;
 }) {
-  const router = useRouter();
-  const t = useTheme();
   const quick = usePersonQuickActions();
   const next = getNextOccurrence(event.date_value!, event.date_type);
   const who = event.person ? getPersonDisplayName(event.person) : null;
@@ -78,9 +155,7 @@ export function UpcomingRow({
   // On a person's own page the rows are their dates, so no person shortcuts there.
   const actions = onPerson ? quick(null) : quick(event.person, event.id);
   return (
-    <SwipeRow
-      start={triage ? { label: 'Done', onPress: triage.done, tone: 'accent' } : actions.start}
-      end={triage ? (triage.snooze ? { label: 'Snooze', onPress: triage.snooze, tone: 'ink' } : undefined) : actions.end}>
+    <SwipeRow start={triage ? triageActions(triage).start : actions.start} end={triage ? triageActions(triage).end : actions.end}>
       <Row
         href={
           opensPerson
@@ -99,28 +174,7 @@ export function UpcomingRow({
             : [who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined
         }
         trailing={<DaysBadge days={event.daysUntil} label={describeDaysUntil(event.daysUntil)} />}
-        action={
-          messageable && who && event.daysUntil > 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Message ${who}`}
-              hitSlop={8}
-              onPress={() => openComposer(router, { personId: event.person_id, eventId: event.id })}
-              style={({ pressed }) => ({
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                borderWidth: 1,
-                borderColor: t.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: pressed ? 0.6 : 1,
-                transform: [{ scale: pressed ? 0.92 : 1 }],
-              })}>
-              <ChatIcon color={t.textStrong} />
-            </Pressable>
-          ) : undefined
-        }
+        action={messageable && who && event.daysUntil > 1 ? <MessageButton event={event} name={who} /> : undefined}
       />
     </SwipeRow>
   );

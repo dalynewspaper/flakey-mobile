@@ -233,6 +233,41 @@ export type Database = {
         };
         Relationships: [];
       };
+      event_status: {
+        Row: {
+          event_id: string;
+          occurrence_date: string;
+          snoozed_until: string | null;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          event_id: string;
+          occurrence_date: string;
+          snoozed_until?: string | null;
+          status: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          event_id?: string;
+          occurrence_date?: string;
+          snoozed_until?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'event_status_event_id_fkey';
+            columns: ['event_id'];
+            isOneToOne: false;
+            referencedRelation: 'events';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       event_memories: {
         Row: {
           created_at: string;
@@ -812,6 +847,7 @@ export type Database = {
           nudges_channels: string[];
           nudges_enabled: boolean;
           nudges_last_generated_at: string | null;
+          pinned_person_ids: string[];
           preferred_locale: string;
           sms_number: string | null;
           sms_reminders_enabled: boolean;
@@ -832,6 +868,7 @@ export type Database = {
           nudges_channels?: string[];
           nudges_enabled?: boolean;
           nudges_last_generated_at?: string | null;
+          pinned_person_ids?: string[];
           preferred_locale?: string;
           sms_number?: string | null;
           sms_reminders_enabled?: boolean;
@@ -852,6 +889,7 @@ export type Database = {
           nudges_channels?: string[];
           nudges_enabled?: boolean;
           nudges_last_generated_at?: string | null;
+          pinned_person_ids?: string[];
           preferred_locale?: string;
           sms_number?: string | null;
           sms_reminders_enabled?: boolean;
