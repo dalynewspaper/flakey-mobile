@@ -29,6 +29,7 @@ export const RELATIONSHIP_OPTIONS: { value: RelationshipType; label: string }[] 
   { value: 'parent', label: 'Parent' },
   { value: 'child', label: 'Child' },
   { value: 'sibling', label: 'Sibling' },
+  { value: 'family', label: 'Family' },
   { value: 'friend', label: 'Friend' },
   { value: 'colleague', label: 'Colleague' },
   { value: 'mentor', label: 'Mentor' },

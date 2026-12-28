@@ -90,6 +90,12 @@ describe('suggestEventTypes', () => {
     ]);
     assert.deepEqual(suggestEventTypes({ firstName: 'Rory', relationshipType: 'friend' }, ['birthday']).suggested, ['custom']);
   });
+  it('offers Christmas for family without adding it for them', () => {
+    const { suggested } = suggestEventTypes({ firstName: 'Nana', relationshipType: 'family' });
+    assert.deepEqual(suggested, ['birthday', 'christmas', 'custom']);
+    assert.deepEqual(buildAutoDates({ firstName: 'Nana', relationshipType: 'family', birthday: null }), []);
+  });
+
   it('keeps everything else under More', () => {
     const { suggested, others } = suggestEventTypes({ firstName: 'Rory', relationshipType: 'colleague' });
     assert.deepEqual(suggested, ['birthday', 'custom']);

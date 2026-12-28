@@ -134,6 +134,7 @@ export function suggestEventTypes(
       }
       case 'sibling':
       case 'child':
+      case 'family':
         base = ['birthday', 'christmas', 'custom'];
         break;
       case 'colleague':

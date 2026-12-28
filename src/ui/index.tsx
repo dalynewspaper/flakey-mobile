@@ -227,38 +227,42 @@ export function useKeyboardBar(onNext?: () => void): { id: string | undefined; b
   return {
     id,
     bar: (
-      <InputAccessoryView nativeID={id} backgroundColor={t.surface}>
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'flex-end',
-            paddingHorizontal: Spacing.lg,
-            paddingVertical: Spacing.sm,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: t.border,
-          }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            hitSlop={10}
-            onPress={() => {
-              haptics.select();
-              if (onNext) onNext();
-              else Keyboard.dismiss();
-            }}
-            style={({ pressed }) => ({
+      // React Native can show the bar's placeholder inside the form, on top of
+      // the field, while the real bar sits above the keyboard. Clip it away.
+      <View pointerEvents="none" style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
+        <InputAccessoryView nativeID={id} backgroundColor={t.surface}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'flex-end',
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.xs + 2,
-              borderRadius: Radius.pill,
-              backgroundColor: t.primary,
-              opacity: pressed ? 0.8 : 1,
-            })}>
-            <Text variant="label" style={{ color: t.onPrimary }}>
-              {label}
-            </Text>
-          </Pressable>
-        </View>
-      </InputAccessoryView>
+              paddingVertical: Spacing.sm,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: t.border,
+            }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              hitSlop={10}
+              onPress={() => {
+                haptics.select();
+                if (onNext) onNext();
+                else Keyboard.dismiss();
+              }}
+              style={({ pressed }) => ({
+                paddingHorizontal: Spacing.lg,
+                paddingVertical: Spacing.xs + 2,
+                borderRadius: Radius.pill,
+                backgroundColor: t.primary,
+                opacity: pressed ? 0.8 : 1,
+              })}>
+              <Text variant="label" style={{ color: t.onPrimary }}>
+                {label}
+              </Text>
+            </Pressable>
+          </View>
+        </InputAccessoryView>
+      </View>
     ),
   };
 }

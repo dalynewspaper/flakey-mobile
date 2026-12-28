@@ -129,6 +129,7 @@ describe('reminder cadence', () => {
   it('classifies relationships', () => {
     assert.equal(tierFor('child'), 'close');
     assert.equal(tierFor('colleague'), 'standard');
+    assert.equal(tierFor('family'), 'standard');
     assert.equal(tierFor(undefined), 'standard');
   });
 });

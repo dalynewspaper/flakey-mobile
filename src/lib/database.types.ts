@@ -1518,7 +1518,7 @@ export type Database = {
       nudge_status: 'pending' | 'actioned' | 'dismissed' | 'snoozed';
       nudge_trigger: 'upcoming_event' | 'a_while' | 'check_in' | 'milestone' | 'memory_anniversary';
       relation_type: 'parent_of' | 'child_of' | 'sibling_of' | 'partner_of' | 'friend_of' | 'coworker_of';
-      relationship_type: 'parent' | 'partner' | 'friend' | 'sibling' | 'colleague' | 'mentor' | 'child' | 'other';
+      relationship_type: 'parent' | 'partner' | 'friend' | 'sibling' | 'colleague' | 'mentor' | 'child' | 'family' | 'other';
       reminder_channel: 'email' | 'push' | 'in_app' | 'sms' | 'whatsapp';
       subscription_tier: 'free' | 'pro';
     };
@@ -1650,7 +1650,7 @@ export const Constants = {
       nudge_status: ['pending', 'actioned', 'dismissed', 'snoozed'],
       nudge_trigger: ['upcoming_event', 'a_while', 'check_in', 'milestone', 'memory_anniversary'],
       relation_type: ['parent_of', 'child_of', 'sibling_of', 'partner_of', 'friend_of', 'coworker_of'],
-      relationship_type: ['parent', 'partner', 'friend', 'sibling', 'colleague', 'mentor', 'child', 'other'],
+      relationship_type: ['parent', 'partner', 'friend', 'sibling', 'colleague', 'mentor', 'child', 'family', 'other'],
       reminder_channel: ['email', 'push', 'in_app', 'sms', 'whatsapp'],
       subscription_tier: ['free', 'pro'],
     },
