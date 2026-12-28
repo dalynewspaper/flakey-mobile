@@ -5,12 +5,12 @@ import { Platform, Pressable, View } from 'react-native';
 import { Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { parseDateOnly, toDateOnly } from '@/lib/dates';
+import { atMidday, formatDate, parseDateOnly, toDateOnly } from '@/lib/dates';
 
 import { Text } from './index';
 
 /** No weekday: for a birthday stored with its birth year, that weekday is decades old and misleading. */
-const formatFieldDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const formatFieldDate = (d: Date) => formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * Date input built on @expo/ui's native picker (SwiftUI on iOS, Compose on Android).
@@ -33,7 +33,8 @@ export function DateField({
   const t = useTheme();
   const scheme = useColorScheme();
   const [androidOpen, setAndroidOpen] = useState(false);
-  const date = value ? parseDateOnly(value) : new Date();
+  // Midday, so the picker shows and returns the same day; see atMidday.
+  const date = atMidday(value ? parseDateOnly(value) : new Date());
 
   return (
     <View style={{ gap: Spacing.xs }}>

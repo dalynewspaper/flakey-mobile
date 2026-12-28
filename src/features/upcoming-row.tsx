@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeDaysUntil, EVENT_TYPE_META, getNextOccurrence } from '@/lib/dates';
+import { describeDaysUntil, EVENT_TYPE_META, formatDate, getNextOccurrence } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { joinNames } from '@/lib/sharedDays';
 import { Avatar, DaysBadge, Row, Text } from '@/ui';
@@ -47,7 +47,7 @@ function DateTile({ date }: { date: Date }) {
           letterSpacing: 1,
           color: t.textMuted,
         }}>
-        {date.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
+        {formatDate(date, { month: 'short' }).toUpperCase()}
       </Text>
     </View>
   );

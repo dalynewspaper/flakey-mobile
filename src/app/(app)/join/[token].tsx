@@ -6,6 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useGroupAction, useInvitePreview, type InvitePreview, type MyDetails } from '@/features/groups';
 import { missingDetail, MyDetailsFields, useMyStartingDetails } from '@/features/my-details';
 import { clearPendingJoin } from '@/features/pending-join';
+import { useMyPhone, usePhoneLinkReady } from '@/features/phone-link';
 import { useTheme } from '@/hooks/use-theme';
 import { groupError, inviteTokenFrom, peopleCount } from '@/lib/groups';
 import { haptics } from '@/lib/haptics';
@@ -116,6 +117,9 @@ function Joined({ groupId, name }: { groupId: string; name: string }) {
   const { user } = useAuth();
   const [canAsk, setCanAsk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const phoneReady = usePhoneLinkReady();
+  const myPhone = useMyPhone();
+  const canConfirm = phoneReady && myPhone.data === null;
 
   // People who arrive by invite skip the welcome, which is where reminders are normally turned on.
   useEffect(() => {
@@ -145,6 +149,7 @@ function Joined({ groupId, name }: { groupId: string; name: string }) {
           variant={canAsk ? 'secondary' : 'primary'}
           onPress={() => router.replace({ pathname: '/group/[id]', params: { id: groupId } })}
         />
+        {canConfirm ? <Button title="Confirm your number" variant="ghost" onPress={() => router.push('/phone')} /> : null}
         <Button title="Done" variant="ghost" onPress={() => leaveScreen(router)} />
       </View>
     </Screen>

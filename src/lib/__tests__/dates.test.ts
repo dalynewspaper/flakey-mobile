@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { buildAutoDates, suggestEventTypes } from '../autoDates';
-import { birthdayFor, EVENT_TYPE_META, getDaysUntil, isBirthYearUnknown, toDateOnly, upcomingAge, withUnknownYear } from '../dates';
+import {
+  atMidday,
+  birthdayFor,
+  EVENT_TYPE_META,
+  getDaysUntil,
+  isBirthYearUnknown,
+  parseDateOnly,
+  toDateOnly,
+  upcomingAge,
+  withUnknownYear,
+} from '../dates';
 import { getPersonDisplayName, resolveAvatarUri } from '../people';
 
 const shift = (days: number) => {
@@ -101,5 +111,39 @@ describe('suggestEventTypes', () => {
     assert.deepEqual(suggested, ['birthday', 'custom']);
     assert.ok(others.includes('valentines') && others.includes('anniversary'));
     assert.equal(suggested.length + others.length, 7);
+  });
+});
+
+/**
+ * On the phone, Hermes places a date using today's UTC offset, then iOS reads it back
+ * with the offset of that year. This repeats both steps for a stored birthday.
+ */
+function dayShownOnPhone(date: Date, timeZone: string, modernOffsetHours: number): string {
+  const instant = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours()) - modernOffsetHours * 3_600_000;
+  return new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'long' }).format(instant);
+}
+
+describe('old dates on the phone', () => {
+  const zones: [string, number][] = [
+    ['Asia/Bangkok', 7],
+    ['Asia/Ho_Chi_Minh', 7],
+    ['Asia/Singapore', 8],
+    ['Asia/Kolkata', 5.5],
+    ['Europe/Berlin', 1],
+    ['Europe/Madrid', 1],
+    ['Europe/Dublin', 0],
+    ['America/New_York', -5],
+    ['Pacific/Auckland', 12],
+  ];
+  it('shows a birthday with no year on the right day in every time zone', () => {
+    for (const [zone, offset] of zones) {
+      assert.equal(dayShownOnPhone(atMidday(parseDateOnly('1904-08-09')), zone, offset), '9 August', zone);
+    }
+  });
+  it('would show the day before in Bangkok at midnight, which is the bug this guards against', () => {
+    assert.equal(dayShownOnPhone(parseDateOnly('1904-08-09'), 'Asia/Bangkok', 7), '8 August');
+  });
+  it('keeps the calendar day when a picked date is saved', () => {
+    assert.equal(toDateOnly(atMidday(parseDateOnly('1904-08-09'))), '1904-08-09');
   });
 });

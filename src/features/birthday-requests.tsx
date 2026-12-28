@@ -1,7 +1,7 @@
 import { Alert, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { formatDayMonth, parseDateOnly } from '@/lib/dates';
+import { formatDate, formatDayMonth, parseDateOnly } from '@/lib/dates';
 import { Button, Card, Divider, SectionLabel, Text } from '@/ui';
 
 import { useApproveBirthdayRequest, useBirthdayRequests, useDismissBirthdayRequest, type BirthdayRequest } from './data';
@@ -30,7 +30,7 @@ function RequestRow({ request }: { request: BirthdayRequest }) {
   const approve = useApproveBirthdayRequest();
   const dismiss = useDismissBirthdayRequest();
   const date = parseDateOnly(request.birthday);
-  const when = request.year_known ? date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : formatDayMonth(date);
+  const when = request.year_known ? formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' }) : formatDayMonth(date);
 
   const onApprove = () =>
     approve.mutate(request, {

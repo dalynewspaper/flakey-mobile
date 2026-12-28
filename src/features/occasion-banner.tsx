@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeDaysUntil, EVENT_TYPE_META, getNextOccurrence } from '@/lib/dates';
+import { describeDaysUntil, EVENT_TYPE_META, formatDate, getNextOccurrence } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { getPersonDisplayName } from '@/lib/people';
 import { joinNames } from '@/lib/sharedDays';
@@ -72,7 +72,7 @@ export function OccasionBanner({
   const names = people.map((e) => getPersonDisplayName(e.person));
   const meta = EVENT_TYPE_META[first.event_type];
   const birthdays = first.event_type === 'birthday';
-  const when = `${describeDaysUntil(first.daysUntil)} · ${getNextOccurrence(first).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  const when = `${describeDaysUntil(first.daysUntil)} · ${formatDate(getNextOccurrence(first), { weekday: 'long', day: 'numeric', month: 'long' })}`;
   const headline = birthdays ? `${joinNames(names)} share a birthday` : meta.label;
 
   return (

@@ -12,7 +12,7 @@ import { PersonPhotos, ProfilePhoto } from '@/features/person-photos';
 import { usePins } from '@/features/pinned-people';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
-import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
+import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, formatDate, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
 import { describeCadence, tierFor } from '@/lib/reminderPlan';
@@ -197,7 +197,7 @@ export default function PersonScreen() {
 function birthdayLine(birthday: string): string {
   const born = parseDateOnly(birthday);
   const age = upcomingAge(birthday);
-  const day = born.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+  const day = formatDate(born, { day: 'numeric', month: 'long' });
   return age ? `${day}, ${born.getFullYear()} · turns ${age}` : day;
 }
 
@@ -240,7 +240,7 @@ function NextUpCard({
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
         <Text muted>
-          {when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' })}
+          {formatDate(when, { weekday: 'short', day: 'numeric', month: 'long' })}
           {turning ? ` · turns ${turning}` : ''}
         </Text>
         {soon ? (

@@ -62,12 +62,28 @@ export function describeDaysUntil(days: number): string {
   return `In ${Math.round(days / 30)} months`;
 }
 
+/**
+ * Midday on the same calendar day. Use it whenever a date leaves JavaScript (text
+ * formatting, native date pickers). Hermes applies today's UTC offset to every year,
+ * but iOS uses the offset of the time, which was different in 1904 (our "year
+ * unknown") in places like Bangkok, Madrid and Dublin. Midnight then lands on the
+ * day before; midday is hours clear of it either way.
+ */
+export function atMidday(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+}
+
+/** Formats a calendar date in the phone's language, always on the right day. */
+export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return atMidday(date).toLocaleDateString(undefined, options);
+}
+
 export function formatDayMonth(date: Date): string {
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return formatDate(date, { day: 'numeric', month: 'short' });
 }
 
 export function formatLongDate(date: Date): string {
-  return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long' });
+  return formatDate(date, { weekday: 'short', day: 'numeric', month: 'long' });
 }
 
 /**

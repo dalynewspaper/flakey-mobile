@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { sortUpcoming, useEvents, type UpcomingEvent } from '@/features/data';
 import { SharedDayRow, UpcomingRow } from '@/features/upcoming-row';
-import { getNextOccurrence } from '@/lib/dates';
+import { formatDate, getNextOccurrence } from '@/lib/dates';
 import { groupSharedDays } from '@/lib/sharedDays';
 import { AddButton, Button, Card, Divider, EmptyState, ErrorNotice, Loading, SectionLabel } from '@/ui';
 import { TabScreen } from '@/ui/tab-screen';
@@ -18,7 +18,7 @@ export default function DatesScreen() {
   const sections = useMemo(() => {
     const groups = new Map<string, UpcomingEvent[]>();
     for (const e of sortUpcoming(events.data, 366)) {
-      const key = getNextOccurrence(e).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      const key = formatDate(getNextOccurrence(e), { month: 'long', year: 'numeric' });
       groups.set(key, [...(groups.get(key) ?? []), e]);
     }
     return [...groups.entries()];
