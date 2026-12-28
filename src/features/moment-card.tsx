@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing, type Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, EVENT_TYPE_META, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
@@ -10,6 +10,16 @@ import { Avatar, Button, Card, Em, Text } from '@/ui';
 
 import type { UpcomingEvent } from './data';
 import { openComposer } from './messaging';
+
+/** Lime on the black card; in dark mode the card is white, where lime can't be read. */
+const eyebrowColor = (t: Palette) => (t.onPrimary === Colors.light.onPrimary ? t.accent : t.onPrimary);
+
+/** "Turns 60" for a birthday with a known year. */
+export function turningLabel(event: UpcomingEvent): string | null {
+  const birthday = event.event_type === 'birthday' ? birthdayFor(event) : null;
+  const age = birthday ? upcomingAge(birthday) : null;
+  return age ? `Turns ${age}` : null;
+}
 
 /**
  * The day itself (or the day before): one big line and a Message button with
@@ -32,7 +42,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md }}>
-        <Text variant="eyebrow" style={{ color: t.accent }}>
+        <Text variant="eyebrow" style={{ color: eyebrowColor(t) }}>
           {isToday ? 'Today' : 'Tomorrow'}
           {turning ? ` · turns ${turning}` : ''}
         </Text>
@@ -74,7 +84,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   );
 }
 
-/** Christmas and other shared days: said once, with a Message button for each person. */
+/** Christmas, a shared birthday and the like: said once, with a Message button for each person. */
 export function SharedMomentCard({ events }: { events: UpcomingEvent[] }) {
   const t = useTheme();
   const router = useRouter();
@@ -83,14 +93,20 @@ export function SharedMomentCard({ events }: { events: UpcomingEvent[] }) {
   const day = EVENT_TYPE_META[first.event_type].label;
   const withPeople = events.filter((e) => e.person);
   const names = withPeople.map((e) => getPersonDisplayName(e.person));
+  const birthdays = first.event_type === 'birthday';
 
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
-      <Text variant="eyebrow" style={{ color: t.accent }}>
+      <Text variant="eyebrow" style={{ color: eyebrowColor(t) }}>
         {isToday ? 'Today' : 'Tomorrow'}
       </Text>
       <Text variant="title" style={{ color: t.onPrimary }}>
-        {isToday ? (
+        {birthdays ? (
+          <>
+            {isToday ? "It's " : ''}
+            <Em>{joinNames(names)}&apos;s</Em> birthday{isToday ? '.' : ' is tomorrow.'}
+          </>
+        ) : isToday ? (
           <>
             It&apos;s <Em>{day}</Em>.
           </>
@@ -102,14 +118,21 @@ export function SharedMomentCard({ events }: { events: UpcomingEvent[] }) {
       </Text>
       {names.length ? (
         <>
-          <Text style={{ color: t.onPrimary, opacity: 0.8 }}>{`Say hello to ${joinNames(names)}.`}</Text>
+          {birthdays ? null : <Text style={{ color: t.onPrimary, opacity: 0.8 }}>{`Say hello to ${joinNames(names)}.`}</Text>}
           <View style={{ gap: Spacing.md }}>
             {withPeople.map((e, i) => (
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
                 <Avatar person={e.person!} size={40} />
-                <Text variant="label" numberOfLines={1} style={{ flex: 1, color: t.onPrimary }}>
-                  {names[i]}
-                </Text>
+                <View style={{ flex: 1 }}>
+                  <Text variant="label" numberOfLines={1} style={{ color: t.onPrimary }}>
+                    {names[i]}
+                  </Text>
+                  {turningLabel(e) ? (
+                    <Text variant="caption" style={{ color: t.onPrimary, opacity: 0.7 }}>
+                      {turningLabel(e)}
+                    </Text>
+                  ) : null}
+                </View>
                 <Button
                   title="Message"
                   variant="accent"

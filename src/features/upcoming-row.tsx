@@ -13,6 +13,7 @@ import { SwipeRow } from '@/ui/swipe-row';
 
 import type { UpcomingEvent } from './data';
 import { openComposer } from './messaging';
+import { turningLabel } from './moment-card';
 import { usePersonQuickActions } from './quick-actions';
 
 /** Calendar-leaf tile: the day in serif, the month in small caps. */
@@ -77,23 +78,34 @@ function MessageButton({ event, name }: { event: UpcomingEvent; name: string }) 
   );
 }
 
-type Triage = { done: () => void; snooze?: () => void };
+export type Triage = { done: () => void; snooze?: () => void };
 
-const triageActions = (triage: Triage) => ({
+export const triageActions = (triage: Triage) => ({
   start: { label: 'Done', onPress: triage.done, tone: 'accent' as const },
   end: triage.snooze ? { label: 'Snooze', onPress: triage.snooze, tone: 'ink' as const } : undefined,
 });
 
 /**
  * Christmas for five people is one row. Tap to see who, with a Message button
- * for each. Swiping on Today marks the whole day done or snoozed.
+ * for each. Swiping on Today marks the whole day done or snoozed; swiping one
+ * person marks just them. People who share a birthday get a row like this too.
  */
-export function SharedDayRow({ events, triage }: { events: UpcomingEvent[]; triage?: Triage }) {
+export function SharedDayRow({
+  events,
+  triage,
+  triageOne,
+}: {
+  events: UpcomingEvent[];
+  triage?: Triage;
+  /** Done and Snooze for one person, once the row is open. */
+  triageOne?: (event: UpcomingEvent) => Triage;
+}) {
   const [open, setOpen] = useState(false);
   const quick = usePersonQuickActions();
   const [first] = events;
   const names = events.flatMap((e) => (e.person ? [getPersonDisplayName(e.person)] : []));
   const swipe = triage ? triageActions(triage) : {};
+  const birthdays = first.event_type === 'birthday';
   return (
     <View>
       <SwipeRow {...swipe}>
@@ -101,8 +113,8 @@ export function SharedDayRow({ events, triage }: { events: UpcomingEvent[]; tria
           onPress={() => setOpen(!open)}
           expanded={open}
           leading={<DateTile date={getNextOccurrence(first)} />}
-          title={EVENT_TYPE_META[first.event_type].label}
-          subtitle={joinNames(names, 2) || undefined}
+          title={birthdays ? joinNames(names, 2) : EVENT_TYPE_META[first.event_type].label}
+          subtitle={birthdays ? 'Share a birthday' : joinNames(names, 2) || undefined}
           trailing={<DaysBadge days={first.daysUntil} label={describeDaysUntil(first.daysUntil)} />}
         />
       </SwipeRow>
@@ -111,16 +123,20 @@ export function SharedDayRow({ events, triage }: { events: UpcomingEvent[]; tria
           {events.map((e) => {
             const name = e.person ? getPersonDisplayName(e.person) : null;
             return (
-              <Row
-                key={e.id}
-                href={
-                  e.person_id ? { pathname: '/person/[id]', params: { id: e.person_id } } : { pathname: '/date/edit', params: { id: e.id } }
-                }
-                menu={quick(e.person, e.id).menu}
-                leading={e.person ? <Avatar person={e.person} size={36} /> : undefined}
-                title={name ?? e.title}
-                action={name ? <MessageButton event={e} name={name} /> : undefined}
-              />
+              <SwipeRow key={e.id} {...(triageOne ? triageActions(triageOne(e)) : {})}>
+                <Row
+                  href={
+                    e.person_id
+                      ? { pathname: '/person/[id]', params: { id: e.person_id } }
+                      : { pathname: '/date/edit', params: { id: e.id } }
+                  }
+                  menu={quick(e.person, e.id).menu}
+                  leading={e.person ? <Avatar person={e.person} size={36} /> : undefined}
+                  title={name ?? e.title}
+                  subtitle={turningLabel(e) ?? undefined}
+                  action={name ? <MessageButton event={e} name={name} /> : undefined}
+                />
+              </SwipeRow>
             );
           })}
         </View>

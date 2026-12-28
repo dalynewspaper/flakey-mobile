@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Alert, Linking, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -7,6 +7,7 @@ import { sortUpcoming, useEvents, useProfile, type UpcomingEvent } from '@/featu
 import { useHandled } from '@/features/handled';
 import { BirthdayRequestsCard } from '@/features/birthday-requests';
 import { MomentCard, SharedMomentCard } from '@/features/moment-card';
+import { OccasionBanner } from '@/features/occasion-banner';
 import { PinnedPeople } from '@/features/pinned-people';
 import { SharedDayRow, UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,7 +16,8 @@ import { EVENT_TYPE_META } from '@/lib/dates';
 import { haptics } from '@/lib/haptics';
 import { syncLocalReminders } from '@/lib/localReminders';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
-import { groupSharedDays } from '@/lib/sharedDays';
+import { getPersonDisplayName } from '@/lib/people';
+import { groupSharedDays, groupTitle, pickBanner } from '@/lib/sharedDays';
 import { useAuth } from '@/providers/auth';
 import { Button, Card, Em, Divider, EmptyState, ErrorNotice, Loading, SectionLabel, Text } from '@/ui';
 import { TabScreen } from '@/ui/tab-screen';
@@ -36,8 +38,12 @@ export default function TodayScreen() {
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const handled = useHandled();
   const [lastTriage, setLastTriage] = useState<{ events: UpcomingEvent[]; text: string } | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => clearTimeout(undoTimer.current ?? undefined), []);
+  // Undo is offered for six seconds after each swipe.
+  useEffect(() => {
+    if (!lastTriage) return;
+    const timer = setTimeout(() => setLastTriage(null), 6000);
+    return () => clearTimeout(timer);
+  }, [lastTriage]);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,20 +56,26 @@ export default function TodayScreen() {
   // Dates you've marked done or snoozed on Today step aside until they're due again.
   const upcoming = sortUpcoming(events.data, 30).filter((e) => !handled.isHidden(e));
   // Christmas for five people is one card and one row, not five.
-  const groups = groupSharedDays(upcoming);
+  const groups = groupSharedDays(upcoming, { birthdays: true });
+  // The next big day for several people gets a banner, and leaves the list.
+  const banner = pickBanner(groups);
+  const rows = groups.filter((g) => g !== banner);
   const moments = groups.filter((g) => g.events[0].daysUntil <= 1);
 
   const triage = (dates: UpcomingEvent[], kind: 'done' | 'snooze') => {
-    const title = dates.length > 1 ? EVENT_TYPE_META[dates[0].event_type].label : dates[0].title;
+    const names = dates.flatMap((e) => (e.person ? [getPersonDisplayName(e.person)] : []));
+    const title = groupTitle(dates, names, EVENT_TYPE_META[dates[0].event_type].label);
     if (kind === 'done') {
       handled.markDone(dates);
       haptics.success();
     } else handled.snooze(dates);
-    clearTimeout(undoTimer.current ?? undefined);
     setLastTriage({ events: dates, text: kind === 'done' ? `${title}: done.` : `${title}: back tomorrow.` });
-    undoTimer.current = setTimeout(() => setLastTriage(null), 6000);
     AccessibilityInfo.announceForAccessibility(kind === 'done' ? `${title} marked done` : `${title} snoozed until tomorrow`);
   };
+  const triageFor = (dates: UpcomingEvent[]) => ({
+    done: () => triage(dates, 'done'),
+    snooze: handled.canSnooze(dates[0]) ? () => triage(dates, 'snooze') : undefined,
+  });
   const firstName = profile.data?.name?.split(' ')[0];
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -118,6 +130,15 @@ export default function TodayScreen() {
         ),
       )}
 
+      {banner ? (
+        <OccasionBanner
+          key={`banner-${banner.key}`}
+          events={banner.events}
+          triage={triageFor(banner.events)}
+          triageOne={(e) => triageFor([e])}
+        />
+      ) : null}
+
       <BirthdayRequestsCard />
 
       <PinnedPeople />
@@ -165,18 +186,17 @@ export default function TodayScreen() {
               )
             }
           />
+        ) : rows.length === 0 ? (
+          <Text muted>Nothing else in the next 30 days.</Text>
         ) : (
           <Card style={{ paddingVertical: Spacing.xs }}>
-            {groups.map(({ key, events: dates }, i) => {
-              const actions = {
-                done: () => triage(dates, 'done'),
-                snooze: handled.canSnooze(dates[0]) ? () => triage(dates, 'snooze') : undefined,
-              };
+            {rows.map(({ key, events: dates }, i) => {
+              const actions = triageFor(dates);
               return (
                 <View key={key}>
                   {i > 0 ? <Divider /> : null}
                   {dates.length > 1 ? (
-                    <SharedDayRow events={dates} triage={actions} />
+                    <SharedDayRow events={dates} triage={actions} triageOne={(e) => triageFor([e])} />
                   ) : (
                     <UpcomingRow event={dates[0]} messageable triage={actions} />
                   )}

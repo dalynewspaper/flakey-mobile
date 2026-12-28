@@ -46,7 +46,7 @@ export default function DatesScreen() {
           <View key={month} style={{ gap: Spacing.sm }}>
             <SectionLabel>{month}</SectionLabel>
             <Card style={{ paddingVertical: Spacing.xs }}>
-              {groupSharedDays(items).map(({ key, events: dates }, i) => (
+              {groupSharedDays(items, { birthdays: true }).map(({ key, events: dates }, i) => (
                 <View key={key}>
                   {i > 0 ? <Divider /> : null}
                   {dates.length > 1 ? <SharedDayRow events={dates} /> : <UpcomingRow event={dates[0]} />}

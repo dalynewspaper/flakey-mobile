@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { planReminders, planWeeklyDigests, type ReminderEvent } from '../reminderPlan';
-import { groupSharedDays, joinNames } from '../sharedDays';
+import { groupSharedDays, groupTitle, joinNames, pickBanner } from '../sharedDays';
 import { widgetPropsFor } from '../widgetData';
 
 const xmas = (id: string, personName: string, over: Partial<ReminderEvent> = {}): ReminderEvent => ({
@@ -44,6 +44,45 @@ describe('groupSharedDays', () => {
       groups.map((g) => g.events.map((x) => x.id)),
       [['1'], ['2', '4'], ['3'], ['5']],
     );
+  });
+});
+
+describe('shared birthdays and the banner', () => {
+  const e = (id: string, event_type: 'christmas' | 'birthday', daysUntil: number, person_id: string | null = id) => ({
+    id,
+    title: id,
+    event_type,
+    daysUntil,
+    person_id,
+  });
+  const ids = (events: ReturnType<typeof e>[]) => groupSharedDays(events, { birthdays: true }).map((g) => g.events.map((x) => x.id));
+  const banner = (...events: ReturnType<typeof e>[]) =>
+    pickBanner(groupSharedDays(events, { birthdays: true }))?.events.map((x) => x.id) ?? null;
+
+  it('folds two people born on the same day, never one person twice', () => {
+    assert.deepEqual(ids([e('1', 'birthday', 3), e('2', 'birthday', 3), e('3', 'birthday', 4)]), [['1', '2'], ['3']]);
+    assert.deepEqual(ids([e('1', 'birthday', 3, 'mam'), e('2', 'birthday', 3, 'mam')]), [['1'], ['2']]);
+    assert.deepEqual(ids([e('1', 'birthday', 3, null), e('2', 'birthday', 3, null)]), [['1'], ['2']]);
+  });
+  it('shows from a week out until the big card takes over', () => {
+    assert.equal(banner(e('1', 'christmas', 8), e('2', 'christmas', 8)), null);
+    assert.deepEqual(banner(e('1', 'christmas', 7), e('2', 'christmas', 7)), ['1', '2']);
+    assert.deepEqual(banner(e('1', 'christmas', 2), e('2', 'christmas', 2)), ['1', '2']);
+    assert.equal(banner(e('1', 'christmas', 1), e('2', 'christmas', 1)), null);
+  });
+  it('needs two people, and shows only the nearest occasion', () => {
+    assert.equal(banner(e('1', 'christmas', 3), e('2', 'christmas', 3, null)), null);
+    assert.deepEqual(
+      banner(e('0', 'birthday', 0), e('1', 'birthday', 3), e('2', 'birthday', 3), e('3', 'christmas', 5), e('4', 'christmas', 5)),
+      ['1', '2'],
+    );
+    assert.equal(banner(e('1', 'birthday', 0), e('2', 'birthday', 0), e('3', 'christmas', 5), e('4', 'christmas', 5)), null);
+  });
+  it('names what was marked done', () => {
+    const [a, b] = [e('a', 'birthday', 3), e('b', 'birthday', 3)];
+    assert.equal(groupTitle([a, b], ['Mam', 'Craig'], 'Birthday'), "Mam and Craig's birthdays");
+    assert.equal(groupTitle([e('x', 'christmas', 3), b], ['Mam', 'Craig'], 'Christmas'), 'Christmas');
+    assert.equal(groupTitle([a], ['Mam'], 'Birthday'), 'a');
   });
 });
 

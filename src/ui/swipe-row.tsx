@@ -21,7 +21,18 @@ let openRow: SwipeableMethods | null = null;
  * (swipe left), `start` actions from the left (swipe right). A light tick
  * marks the moment the swipe commits, and opening one row closes the last.
  */
-export function SwipeRow({ start, end, children }: { start?: SwipeAction; end?: SwipeAction; children: ReactNode }) {
+export function SwipeRow({
+  start,
+  end,
+  background,
+  children,
+}: {
+  start?: SwipeAction;
+  end?: SwipeAction;
+  /** What the row sits on, when that isn't a plain card. */
+  background?: string;
+  children: ReactNode;
+}) {
   const t = useTheme();
   const ref = useRef<SwipeableMethods>(null);
   if (!start && !end) return <>{children}</>;
@@ -40,7 +51,7 @@ export function SwipeRow({ start, end, children }: { start?: SwipeAction; end?: 
       leftThreshold={ACTION_WIDTH * 0.6}
       rightThreshold={ACTION_WIDTH * 0.6}
       containerStyle={{ overflow: 'visible' }}
-      childrenContainerStyle={{ backgroundColor: t.card }}
+      childrenContainerStyle={{ backgroundColor: background ?? t.card }}
       onSwipeableWillOpen={() => {
         haptics.tick();
         if (openRow && openRow !== ref.current) openRow.close();
