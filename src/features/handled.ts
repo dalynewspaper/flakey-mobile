@@ -17,7 +17,7 @@ const occurrenceOf = (e: Dated) => getNextOccurrence(e);
 /**
  * Swipe a date on Today to mark it done or snooze it to tomorrow. Kept per
  * occurrence, so next year's birthday comes round as usual, and shared with
- * your other devices and your email and WhatsApp reminders. Takes several
+ * your other devices and your email reminders. Takes several
  * dates at once for shared days like Christmas.
  */
 export function useHandled() {

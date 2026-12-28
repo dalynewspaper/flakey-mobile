@@ -19,7 +19,7 @@ export const TIER_OFFSETS: Record<ReminderTier, readonly number[]> = {
   close: [30, 10, 3, 1, 0],
   standard: [1, 0],
 };
-/** Every offset in use (the server's email/WhatsApp job still sends all of these). */
+/** Every offset in use (the server's email job still sends all of these). */
 export const REMINDER_OFFSETS = TIER_OFFSETS.close;
 export const REMINDER_HOUR = 9; // 9am local time
 export const DIGEST_WEEKDAY = 0; // Sunday

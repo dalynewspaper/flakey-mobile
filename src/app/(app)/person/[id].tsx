@@ -170,7 +170,7 @@ export default function PersonScreen() {
                 <Text variant="label">Remind me about {name}</Text>
                 <Text variant="caption" muted>
                   {muted
-                    ? 'Off. Their dates stay in Flakey, but no reminders by notification, email or WhatsApp.'
+                    ? 'Off. Their dates stay in Flakey, but no reminders by notification or email.'
                     : `${describeCadence(tierFor(p.relationship_type))}.`}
                 </Text>
               </View>

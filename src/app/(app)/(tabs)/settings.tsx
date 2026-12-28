@@ -147,7 +147,7 @@ export default function SettingsScreen() {
           </Text>
           <Divider />
           <Text variant="caption" muted>
-            Email and WhatsApp reminders are managed on flakey.app.
+            Email reminders are managed on flakey.app.
           </Text>
           <Button title="Reminder settings on the web" variant="ghost" onPress={() => WebBrowser.openBrowserAsync(`${WEB_APP}/settings`)} />
         </Card>

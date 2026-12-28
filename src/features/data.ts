@@ -222,7 +222,7 @@ export function useUpdatePerson() {
   });
 }
 
-/** Turns reminders for one person off or on (phone and, once the server honours it, email and WhatsApp too). */
+/** Turns reminders for one person off or on (phone and, once the server honours it, email too). */
 export function useSetRemindersMuted() {
   const userId = useUserId();
   const qc = useQueryClient();
@@ -400,7 +400,7 @@ export function useSetHolidayCountry() {
   });
 }
 
-/** Saves the phone's region once, so email and WhatsApp reminders use the same days. Never replaces a choice. */
+/** Saves the phone's region once, so email reminders use the same days. Never replaces a choice. */
 export function useSaveDetectedCountry() {
   const userId = useUserId();
   const qc = useQueryClient();
