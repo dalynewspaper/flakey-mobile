@@ -1,5 +1,5 @@
 import * as Application from 'expo-application';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
@@ -7,8 +7,10 @@ import { Alert, Linking, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useEvents, useHolidayCountry, useProfile, useSetHolidayCountry } from '@/features/data';
 import { deleteAccount } from '@/features/delete-account';
+import { useMyPhone, usePhoneLinkReady } from '@/features/phone-link';
 import { toReminderEvents } from '@/features/reminders';
 import { REMINDER_HOUR, syncLocalReminders } from '@/lib/localReminders';
+import { formatPhone } from '@/lib/phone';
 import { getPushStatus, registerForPush, type PushStatus } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
 import { HOLIDAY_COUNTRIES, type HolidayCountry } from '@/lib/holidays';
@@ -26,7 +28,10 @@ const PUSH_COPY: Record<PushStatus, string> = {
 
 export default function SettingsScreen() {
   const { user, signOut } = useAuth();
+  const router = useRouter();
   const profile = useProfile();
+  const phone = useMyPhone();
+  const canConfirm = usePhoneLinkReady();
   const events = useEvents();
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
@@ -108,6 +113,16 @@ export default function SettingsScreen() {
         <SectionLabel>Account</SectionLabel>
         <Card style={{ paddingVertical: Spacing.xs }}>
           <Row title={profile.data?.name || 'Your account'} subtitle={user?.email ?? undefined} />
+          {phone.data || canConfirm ? (
+            <>
+              <Divider />
+              <Row
+                title="Your number"
+                subtitle={phone.data ? formatPhone(phone.data.phone_e164) : 'Confirm it so people can add you to groups'}
+                onPress={() => router.push('/phone')}
+              />
+            </>
+          ) : null}
         </Card>
       </View>
 

@@ -3,7 +3,7 @@ import { getLocales } from 'expo-localization';
 import { useCallback, useEffect } from 'react';
 
 import { buildAutoDates } from '@/lib/autoDates';
-import { normalizePhone } from '@/lib/phone';
+import { phoneToSave } from '@/lib/phone';
 import type { Database } from '@/lib/database.types';
 import { getDaysUntil, type DateType, type EventType } from '@/lib/dates';
 import { asHolidayCountry, DEFAULT_COUNTRY, type HolidayCountry } from '@/lib/holidays';
@@ -95,7 +95,7 @@ export function useCreatePerson() {
           notes: input.notes?.trim() || null,
           interests: input.interests ?? [],
           avatar_url: input.avatar ?? null,
-          phone: normalizePhone(input.phone),
+          phone: phoneToSave(input.phone, phoneRegion()),
           last_name: input.lastName?.trim() || null,
         })
         .select()
@@ -163,7 +163,7 @@ export function useImportPeople() {
               birthday: p.birthday,
               relationship_type: 'friend' as const,
               interests: [],
-              phone: normalizePhone(p.phone),
+              phone: phoneToSave(p.phone, phoneRegion()),
             })),
           )
           .select('id, first_name, birthday');
@@ -207,7 +207,7 @@ export function useUpdatePerson() {
       if (input.birthday !== undefined) update.birthday = input.birthday || null;
       if (input.notes !== undefined) update.notes = input.notes?.trim() || null;
       if (input.interests !== undefined) update.interests = input.interests;
-      if (input.phone !== undefined) update.phone = normalizePhone(input.phone);
+      if (input.phone !== undefined) update.phone = phoneToSave(input.phone, phoneRegion());
       if (input.lastName !== undefined) update.last_name = input.lastName?.trim() || null;
       const { data, error } = await supabase.from('people').update(update).eq('id', id).eq('user_id', userId).select().single();
       if (error) throw error;
@@ -371,9 +371,14 @@ export function useProfile() {
   });
 }
 
+/** The phone's own region, such as IE. */
+export function phoneRegion(): string | null {
+  return getLocales()[0]?.regionCode ?? null;
+}
+
 /** The phone's own region, when it's one we know the holidays for. */
 function phoneCountry(): HolidayCountry | null {
-  return asHolidayCountry(getLocales()[0]?.regionCode);
+  return asHolidayCountry(phoneRegion());
 }
 
 /** Whose Mother's Day and Father's Day to use: your choice in Settings, else the phone's region. */

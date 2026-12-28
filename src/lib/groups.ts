@@ -55,6 +55,8 @@ const ERRORS: Record<string, string> = {
   invalid_birthday: 'Add a birthday first.',
   invalid_title: 'Give this date a name.',
   invalid_date: 'Pick a date.',
+  too_many_invites: 'This group has reached its limit of 60 invites.',
+  needs_country_code: 'Add their number with the country code first.',
   already_in_group: 'They are already in this group.',
   not_allowed: "You can't make that change. The group may have changed since you opened it.",
 };

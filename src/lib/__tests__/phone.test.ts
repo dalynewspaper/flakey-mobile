@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { formatPhone, normalizePhone, pickContactPhone, whatsappPhone } from '../phone';
+import { claimMessage, formatPhone, normalizePhone, phoneToSave, pickContactPhone, whatsappPhone } from '../phone';
 
 describe('normalizePhone', () => {
   it('keeps international numbers as +digits', () => {
@@ -42,5 +42,25 @@ describe('formatPhone', () => {
   it('spaces long international numbers and leaves local ones', () => {
     assert.equal(formatPhone('+353871234567'), '+353 871 234 567');
     assert.equal(formatPhone('0871234567'), '0871234567');
+  });
+});
+
+describe('phoneToSave', () => {
+  it("adds the country code from the phone's region", () => {
+    assert.equal(phoneToSave('087 123 4567', 'IE'), '+353871234567');
+    assert.equal(phoneToSave('0170 1234567', 'DE'), '+491701234567');
+    assert.equal(phoneToSave('(415) 555-2671', 'us'), '+14155552671');
+  });
+  it('leaves international numbers alone, and never guesses', () => {
+    assert.equal(phoneToSave('+49 170 1234567', 'IE'), '+491701234567');
+    assert.equal(phoneToSave('12345', 'IE'), '12345');
+    assert.equal(phoneToSave('087 123 4567', null), '0871234567');
+    assert.equal(phoneToSave('', 'IE'), null);
+  });
+});
+
+describe('claimMessage', () => {
+  it('carries the code the way the server looks for it', () => {
+    assert.match(claimMessage('ABCD2345'), /\bFLAKEY-ABCD2345\b/);
   });
 });

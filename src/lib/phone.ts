@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js/min';
+
 /**
  * Phone numbers as Flakey stores them: what the person typed or the contact
  * held, tidied to "+<digits>" when it's international, or just digits when
@@ -14,6 +16,23 @@ export function normalizePhone(raw: string | null | undefined): string | null {
   if (digits.length < 4) return null;
   digits = digits.slice(0, 15); // E.164 maximum
   return plus ? `+${digits}` : digits;
+}
+
+/**
+ * The number to save: with its country code whenever we can work it out, using
+ * the phone's region for numbers typed the local way ("087 123 4567" in Ireland).
+ * Anything that isn't a real number there is kept as typed.
+ */
+export function phoneToSave(raw: string | null | undefined, region: string | null | undefined): string | null {
+  const typed = normalizePhone(raw);
+  if (!typed || typed.startsWith('+') || !region) return typed;
+  const parsed = parsePhoneNumberFromString(typed, region.toUpperCase() as CountryCode);
+  return parsed?.isValid() ? parsed.number : typed;
+}
+
+/** What someone sends Flakey to show the number is theirs. The server looks for FLAKEY- and the code. */
+export function claimMessage(code: string): string {
+  return `Connect my number to Flakey: FLAKEY-${code}`;
 }
 
 /**

@@ -145,7 +145,12 @@ export function GroupView({ group, refreshing, refetch }: { group: Group; refres
         <Text muted>
           Send the link to the people you want in. Each person confirms their own birthday, and everyone gets the reminders.
         </Text>
-        <Button title="Invite on WhatsApp" variant="accent" onPress={() => sendMessage(invite)} />
+        <Button
+          title="Invite people you've saved"
+          variant="accent"
+          onPress={() => router.push({ pathname: '/group/invite', params: { groupId: group.id } })}
+        />
+        <Button title="Send the link on WhatsApp" variant="secondary" onPress={() => sendMessage(invite)} />
         <Button title="Share another way" variant="ghost" onPress={() => Share.share({ message: invite }).catch(() => undefined)} />
       </Card>
 

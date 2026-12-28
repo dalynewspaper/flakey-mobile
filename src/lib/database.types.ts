@@ -809,6 +809,18 @@ export type Database = {
         };
         Relationships: [];
       };
+      group_invites: {
+        Row: { created_at: string; group_id: string; id: string; person_id: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      user_phones: {
+        Row: { phone_e164: string; user_id: string; verified_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       group_person_links: {
         Row: {
           created: boolean;
@@ -1600,6 +1612,14 @@ export type Database = {
       };
       group_delete: { Args: { _group_id: string }; Returns: undefined };
       group_delete_date: { Args: { _date_id: string }; Returns: undefined };
+      group_cancel_invite: { Args: { _invite_id: string }; Returns: undefined };
+      group_decline_invite: { Args: { _group_id: string }; Returns: undefined };
+      group_invite_person: { Args: { _group_id: string; _person_id: string }; Returns: undefined };
+      group_my_invites: {
+        Args: never;
+        Returns: { group_id: string; invite_token: string; invited_by: string; kind: string; member_count: number; name: string }[];
+      };
+      phone_remove: { Args: never; Returns: undefined };
       group_join: {
         Args: { _birthday: string; _first_name: string; _last_name?: string; _photo_url?: string; _token: string };
         Returns: string;

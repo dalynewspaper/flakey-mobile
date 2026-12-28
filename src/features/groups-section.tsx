@@ -6,11 +6,14 @@ import { groupKindLabel, peopleCount } from '@/lib/groups';
 import { Avatar, Button, Card, Divider, Row, SectionLabel, Text } from '@/ui';
 
 import { useGroups } from './groups';
+import { useMyPhone, usePhoneLinkReady } from './phone-link';
 
 /** Your groups at the top of People, or an invitation to start one. */
 export function GroupsSection() {
   const router = useRouter();
   const groups = useGroups();
+  const phone = useMyPhone();
+  const canConfirm = usePhoneLinkReady() && phone.isSuccess && !phone.data;
   // Groups are extra: a failed load shouldn't get in the way of your people.
   if (!groups.data) return null;
 
@@ -48,6 +51,9 @@ export function GroupsSection() {
             ))}
           </Card>
           {buttons}
+          {canConfirm ? (
+            <Button title="Confirm your number, so people can add you" variant="ghost" onPress={() => router.push('/phone')} />
+          ) : null}
         </>
       )}
     </View>

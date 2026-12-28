@@ -6,12 +6,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { contactToPrefill, matchContactsByName, type RawContact } from '@/lib/contactImport';
 import { formatDayMonth, isBirthYearUnknown, parseDateOnly, withUnknownYear } from '@/lib/dates';
 import { RELATIONSHIP_OPTIONS, type RelationshipType } from '@/lib/people';
-import { formatPhone } from '@/lib/phone';
+import { formatPhone, phoneToSave } from '@/lib/phone';
 import { contactsNamed, pickContact } from '@/lib/phoneContacts';
 import { Button, Card, Chip, ChipRow, Field, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
 
-import type { PersonInput } from './data';
+import { phoneRegion, type PersonInput } from './data';
 
 export type PersonFormValues = PersonInput;
 
@@ -200,7 +200,7 @@ export function PersonForm({
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
         autoComplete="tel"
-        hint="With the country code, Message opens their WhatsApp chat directly."
+        hint={phoneHint(phone)}
       />
 
       <Field
@@ -216,6 +216,14 @@ export function PersonForm({
       <Button title={submitLabel} onPress={submit} loading={submitting} />
     </View>
   );
+}
+
+/** Shows the country code we'll add, or asks for one. */
+function phoneHint(typed: string): string {
+  const saved = phoneToSave(typed, phoneRegion());
+  if (!saved) return 'So you can message them in one tap and invite them to a group.';
+  if (!saved.startsWith('+')) return 'Add the country code, such as +353, to message them on WhatsApp.';
+  return typed.trim().startsWith('+') ? 'Message opens their WhatsApp chat directly.' : `Saved as ${formatPhone(saved)}.`;
 }
 
 /** "Found Rory Byrne in your contacts": shows what merging would add. */

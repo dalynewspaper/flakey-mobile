@@ -6,6 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { sortUpcoming, useEvents, useProfile, type UpcomingEvent } from '@/features/data';
 import { useHandled } from '@/features/handled';
 import { BirthdayRequestsCard } from '@/features/birthday-requests';
+import { GroupInvites, useMyInvites } from '@/features/group-invites';
 import { MomentCard, SharedMomentCard } from '@/features/moment-card';
 import { OccasionBanner } from '@/features/occasion-banner';
 import { PinnedPeople } from '@/features/pinned-people';
@@ -37,6 +38,7 @@ export default function TodayScreen() {
   const events = useEvents();
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const handled = useHandled();
+  const invites = useMyInvites();
   const [lastTriage, setLastTriage] = useState<{ events: UpcomingEvent[]; text: string } | null>(null);
   // Undo is offered for six seconds after each swipe.
   useEffect(() => {
@@ -109,7 +111,10 @@ export default function TodayScreen() {
         )
       }
       refreshing={events.isRefetching}
-      onRefresh={() => events.refetch()}>
+      onRefresh={() => {
+        events.refetch();
+        invites.refetch();
+      }}>
       {pushStatus === 'undetermined' ? (
         <Card tone="ink" style={{ gap: Spacing.md }}>
           <Text variant="heading" style={{ color: t.onPrimary }}>
@@ -138,6 +143,8 @@ export default function TodayScreen() {
           triageOne={(e) => triageFor([e])}
         />
       ) : null}
+
+      <GroupInvites />
 
       <BirthdayRequestsCard />
 

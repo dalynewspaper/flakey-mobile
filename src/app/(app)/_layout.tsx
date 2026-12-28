@@ -65,6 +65,8 @@ export default function AppLayout() {
       <Stack.Screen name="group/me" options={{ presentation: 'modal', title: 'What you share' }} />
       <Stack.Screen name="group/date" options={{ presentation: 'modal', title: 'Group date' }} />
       <Stack.Screen name="group/pick-person" options={{ presentation: 'modal', title: 'Choose someone' }} />
+      <Stack.Screen name="group/invite" options={{ presentation: 'modal', title: 'Invite people' }} />
+      <Stack.Screen name="phone" options={{ presentation: 'modal', title: 'Your number' }} />
       <Stack.Screen name="join/index" options={{ presentation: 'modal', title: 'Join a group' }} />
       <Stack.Screen name="join/[token]" options={{ presentation: 'modal', title: 'Join a group' }} />
       <Stack.Screen name="import-contacts" options={{ presentation: 'modal', title: 'Import birthdays' }} />
