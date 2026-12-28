@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAccountSync } from '@/features/account-sync';
 import { useSaveDetectedCountry } from '@/features/data';
 import { useHomeScreenActions } from '@/features/home-actions';
+import { useResumeJoin } from '@/features/pending-join';
 import { useReminderTapRouting } from '@/features/reminder-taps';
 import { useOnboardingGate } from '@/features/onboarding';
 import { useLocalReminderSync } from '@/features/reminders';
@@ -26,6 +27,7 @@ export default function AppLayout() {
   useReminderTapRouting();
   useHomeScreenActions();
   useOnboardingGate(user?.id);
+  useResumeJoin();
 
   // With server push on, refresh this device's token on launch (no-op otherwise).
   useEffect(() => {
@@ -58,6 +60,13 @@ export default function AppLayout() {
       <Stack.Screen name="person/edit" options={{ presentation: 'modal', title: 'Edit' }} />
       <Stack.Screen name="date/edit" options={{ presentation: 'modal', title: 'Key date' }} />
       <Stack.Screen name="message" options={{ presentation: 'modal', title: 'Message' }} />
+      <Stack.Screen name="group/[id]" options={{ title: '' }} />
+      <Stack.Screen name="group/edit" options={{ presentation: 'modal', title: 'Start a group' }} />
+      <Stack.Screen name="group/me" options={{ presentation: 'modal', title: 'What you share' }} />
+      <Stack.Screen name="group/date" options={{ presentation: 'modal', title: 'Group date' }} />
+      <Stack.Screen name="group/pick-person" options={{ presentation: 'modal', title: 'Choose someone' }} />
+      <Stack.Screen name="join/index" options={{ presentation: 'modal', title: 'Join a group' }} />
+      <Stack.Screen name="join/[token]" options={{ presentation: 'modal', title: 'Join a group' }} />
       <Stack.Screen name="import-contacts" options={{ presentation: 'modal', title: 'Import birthdays' }} />
     </Stack>
   );

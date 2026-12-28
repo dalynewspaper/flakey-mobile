@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
+import { usePendingJoin } from '@/features/pending-join';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/providers/auth';
 import { haptics } from '@/lib/haptics';
@@ -20,6 +21,7 @@ function friendlyAuthError(message: string): string {
 export default function SignInScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const invited = usePendingJoin() !== null;
   const { sendEmailSignIn, verifyEmailCode } = useAuth();
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'email' | 'sent'>('email');
@@ -62,7 +64,11 @@ export default function SignInScreen() {
           <Text variant="hero">
             Soft tools for <Em>hard-to-keep</Em> ties.
           </Text>
-          <Text muted>Sign in with the same email you use on flakey.app. Your people and dates come with you.</Text>
+          <Text muted>
+            {invited
+              ? "You've been invited to a group. Sign in or create an account with your email, and you'll go straight to it."
+              : 'Sign in with the same email you use on flakey.app. Your people and dates come with you.'}
+          </Text>
         </View>
 
         {step === 'email' ? (

@@ -469,9 +469,18 @@ export function Divider() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />;
 }
 
-export function Avatar({ person, size = 44 }: { person: PersonNameFields & { avatar_url?: string | null }; size?: number }) {
+export function Avatar({
+  person,
+  size = 44,
+  localFile,
+}: {
+  person: PersonNameFields & { avatar_url?: string | null };
+  size?: number;
+  /** avatar_url may be a photo just picked on this phone, not yet uploaded. */
+  localFile?: boolean;
+}) {
   const t = useTheme();
-  const uri = resolveAvatarUri(person.avatar_url);
+  const uri = resolveAvatarUri(person.avatar_url) ?? (localFile ? (person.avatar_url ?? null) : null);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const shape = { width: size, height: size, borderRadius: size / 2 };
   // Initials sit underneath, so a slow or failed image still shows something.

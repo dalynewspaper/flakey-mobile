@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
+import { useKeepInvite } from '@/features/pending-join';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { QueryProvider } from '@/providers/query';
@@ -40,6 +41,8 @@ function RootNavigator() {
   const scheme = useColorScheme();
   const palette = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  useKeepInvite(!loading && !session);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();

@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { BirthdayRequestsCard } from '@/features/birthday-requests';
 import { usePersonQuickActions } from '@/features/quick-actions';
+import { GroupsSection } from '@/features/groups-section';
+import { useGroups } from '@/features/groups';
 import { sortUpcoming, useEvents, usePeople } from '@/features/data';
 import { describeDaysUntil } from '@/lib/dates';
 import { getPersonDisplayName, getPersonFullName, relationshipLabel } from '@/lib/people';
@@ -16,6 +18,7 @@ export default function PeopleScreen() {
   const router = useRouter();
   const people = usePeople();
   const events = useEvents();
+  const groups = useGroups();
   const [query, setQuery] = useState('');
   // Opened from the app icon's Search people: start with the keyboard up.
   const { search } = useLocalSearchParams<{ search?: string }>();
@@ -48,8 +51,10 @@ export default function PeopleScreen() {
       onRefresh={() => {
         people.refetch();
         events.refetch();
+        groups.refetch();
       }}>
       <BirthdayRequestsCard />
+      <GroupsSection />
       {people.isError ? (
         <ErrorNotice error={people.error} onRetry={() => people.refetch()} />
       ) : (people.data?.length ?? 0) === 0 ? (

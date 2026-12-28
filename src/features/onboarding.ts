@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { usePeople } from './data';
+import { usePendingJoin } from './pending-join';
 
 const key = (userId: string) => `flakey.onboarded.${userId}`;
 
@@ -18,9 +19,12 @@ export function useOnboardingGate(userId: string | undefined) {
   const router = useRouter();
   const people = usePeople();
   const count = people.data?.length;
+  // Someone arriving through a group invite joins first.
+  const invited = usePendingJoin() !== null;
+  const joining = usePathname().startsWith('/join/') || invited;
 
   useEffect(() => {
-    if (!userId || count === undefined) return;
+    if (!userId || count === undefined || joining) return;
     let cancelled = false;
     AsyncStorage.getItem(key(userId))
       .then((done) => {
@@ -32,5 +36,5 @@ export function useOnboardingGate(userId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [userId, count, router]);
+  }, [userId, count, joining, router]);
 }

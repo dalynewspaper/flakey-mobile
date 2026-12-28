@@ -731,6 +731,132 @@ export type Database = {
         };
         Relationships: [];
       };
+      group_dates: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          date_type: Database['public']['Enums']['date_type'];
+          date_value: string;
+          event_type: Database['public']['Enums']['event_type'];
+          group_id: string;
+          id: string;
+          member_id: string | null;
+          title: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          date_type?: Database['public']['Enums']['date_type'];
+          date_value?: string;
+          event_type?: Database['public']['Enums']['event_type'];
+          group_id?: string;
+          id?: string;
+          member_id?: string | null;
+          title?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          date_type?: Database['public']['Enums']['date_type'];
+          date_value?: string;
+          event_type?: Database['public']['Enums']['event_type'];
+          group_id?: string;
+          id?: string;
+          member_id?: string | null;
+          title?: string;
+        };
+        Relationships: [];
+      };
+      group_members: {
+        Row: {
+          added_by: string;
+          birthday: string | null;
+          created_at: string;
+          first_name: string;
+          group_id: string;
+          id: string;
+          is_owner: boolean;
+          last_name: string | null;
+          photo_url: string | null;
+          source_person_id: string | null;
+          user_id: string | null;
+        };
+        Insert: {
+          added_by?: string;
+          birthday?: string | null;
+          created_at?: string;
+          first_name?: string;
+          group_id?: string;
+          id?: string;
+          is_owner?: boolean;
+          last_name?: string | null;
+          photo_url?: string | null;
+          source_person_id?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          added_by?: string;
+          birthday?: string | null;
+          created_at?: string;
+          first_name?: string;
+          group_id?: string;
+          id?: string;
+          is_owner?: boolean;
+          last_name?: string | null;
+          photo_url?: string | null;
+          source_person_id?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      group_person_links: {
+        Row: {
+          created: boolean;
+          filled_birthday: boolean;
+          member_id: string;
+          person_id: string | null;
+          user_id: string;
+        };
+        Insert: {
+          created?: boolean;
+          filled_birthday?: boolean;
+          member_id?: string;
+          person_id?: string | null;
+          user_id?: string;
+        };
+        Update: {
+          created?: boolean;
+          filled_birthday?: boolean;
+          member_id?: string;
+          person_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          invite_token: string;
+          kind: string;
+          name: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          invite_token?: string;
+          kind?: string;
+          name?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          invite_token?: string;
+          kind?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
       people: {
         Row: {
           avatar_url: string | null;
@@ -1467,6 +1593,39 @@ export type Database = {
         Returns: number;
       };
       get_shared_list_preview: { Args: { _token: string }; Returns: Json };
+      group_add_person: { Args: { _group_id: string; _person_id: string }; Returns: string };
+      group_create: {
+        Args: { _birthday: string; _first_name: string; _kind: string; _last_name?: string; _name: string; _photo_url?: string };
+        Returns: string;
+      };
+      group_delete: { Args: { _group_id: string }; Returns: undefined };
+      group_delete_date: { Args: { _date_id: string }; Returns: undefined };
+      group_join: {
+        Args: { _birthday: string; _first_name: string; _last_name?: string; _photo_url?: string; _token: string };
+        Returns: string;
+      };
+      group_leave: { Args: { _group_id: string }; Returns: undefined };
+      group_link_member: { Args: { _member_id: string; _person_id?: string }; Returns: string };
+      group_preview: { Args: { _token: string }; Returns: Json };
+      group_remove_member: { Args: { _member_id: string }; Returns: undefined };
+      group_rename: { Args: { _group_id: string; _name: string }; Returns: undefined };
+      group_reset_invite: { Args: { _group_id: string }; Returns: undefined };
+      group_save_date: {
+        Args: {
+          _date_id?: string;
+          _date_type: Database['public']['Enums']['date_type'];
+          _date_value: string;
+          _event_type: Database['public']['Enums']['event_type'];
+          _group_id: string;
+          _member_id?: string;
+          _title: string;
+        };
+        Returns: string;
+      };
+      group_update_me: {
+        Args: { _birthday: string; _first_name: string; _group_id: string; _last_name?: string; _photo_url?: string };
+        Returns: undefined;
+      };
       has_role: {
         Args: {
           _role: Database['public']['Enums']['app_role'];

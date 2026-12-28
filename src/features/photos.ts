@@ -81,9 +81,18 @@ function useAvatarCacheUpdate() {
 }
 
 /** Removes the old profile photo file once it's been replaced, if it was one of ours. */
-async function removeOldAvatar(previous: string | null | undefined) {
+export async function removeOldAvatar(previous: string | null | undefined) {
   const path = storagePathFromPublicUrl(previous, AVATAR_BUCKET);
   if (path) await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+}
+
+/** Uploads a photo of yourself to share with a group. Returns its public address. */
+export async function uploadMyPhoto(userId: string, source: Source): Promise<string> {
+  const { body } = await prepare(source, AVATAR_SIZE);
+  const path = `${userId}/me-${newId()}.jpg`;
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, body, { contentType: 'image/jpeg' });
+  if (error) throw error;
+  return supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
 async function saveAvatarUrl(userId: string, personId: string, url: string | null): Promise<Person> {

@@ -87,7 +87,7 @@ export default function SettingsScreen() {
   const confirmDelete = () =>
     Alert.alert(
       'Delete your account?',
-      'This removes your people, key dates, photos and reminders from Flakey, on this phone and on flakey.app. Your phone contacts are not touched.',
+      'This removes your people, key dates, photos and reminders from Flakey, on this phone and on flakey.app. You also leave your groups, with anyone you added to them. Your phone contacts are not touched.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
