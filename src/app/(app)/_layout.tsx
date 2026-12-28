@@ -58,6 +58,7 @@ export default function AppLayout() {
       />
       <Stack.Screen name="person/new" options={{ presentation: 'modal', title: 'Add someone' }} />
       <Stack.Screen name="person/edit" options={{ presentation: 'modal', title: 'Edit' }} />
+      <Stack.Screen name="person/connect" options={{ presentation: 'modal', title: 'Family and partner' }} />
       <Stack.Screen name="date/edit" options={{ presentation: 'modal', title: 'Key date' }} />
       <Stack.Screen name="message" options={{ presentation: 'modal', title: 'Message' }} />
       <Stack.Screen name="group/[id]" options={{ title: '' }} />

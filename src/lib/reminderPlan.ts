@@ -1,4 +1,12 @@
-import { EVENT_TYPE_META, getNextOccurrence, occurrenceInYear, parseDateOnly, type DateType, type EventType } from './dates';
+import {
+  EVENT_TYPE_META,
+  getNextOccurrence,
+  isBirthYearUnknown,
+  occurrenceInYear,
+  parseDateOnly,
+  type DateType,
+  type EventType,
+} from './dates';
 import type { RelationshipType } from './people';
 import { handledKey, type HandledMap } from './handled';
 import { isSharedDay, joinNames } from './sharedDays';
@@ -48,6 +56,10 @@ export interface ReminderEvent {
   personPhone?: string | null;
   /** Who they are to you; decides how many reminders a date gets. No person = standard. */
   relationship?: RelationshipType | null;
+  /** "Orla's son", for someone connected to one of your people, and who to message about them. */
+  via?: { label: string; contact: { name: string } | null } | null;
+  /** For the age they turn, when the year is known. */
+  birthday?: string | null;
   /** Whose Mother's Day and Father's Day to use. */
   country?: string | null;
   /** Done or snoozed occurrences, from swiping on Today. */
@@ -81,11 +93,24 @@ export function reminderTitle(daysBefore: number, eventTitle: string, personName
   return `${eventTitle}${forWhom} is in ${daysBefore} days`;
 }
 
+/** "Orla's son Finn turns 9 tomorrow": says who they are, for people you know through someone else. */
+export function connectedBirthdayTitle(daysBefore: number, who: string, turning: number | null): string {
+  const when = daysBefore === 0 ? 'today' : daysBefore === 1 ? 'tomorrow' : `in ${daysBefore} days`;
+  const emoji = daysBefore === 0 ? '🎂 ' : daysBefore === 1 ? '⏰ ' : '';
+  return `${emoji}${turning ? `${who} turns ${turning} ${when}` : `${who} has a birthday ${when}`}`;
+}
+
 function reminderBody(daysBefore: number, personName: string | null): string {
   const who = personName ?? 'them';
   if (daysBefore === 0) return `A quick message to ${who} goes a long way.`;
   if (daysBefore <= 3) return `Still time for something thoughtful for ${who}.`;
   return `Plenty of time to plan something for ${who}.`;
+}
+
+function ageOn(day: Date, birthday: string | null | undefined): number | null {
+  if (!birthday || isBirthYearUnknown(birthday)) return null;
+  const age = day.getFullYear() - parseDateOnly(birthday).getFullYear();
+  return age > 0 ? age : null;
 }
 
 /** Pure planner: every future reminder for the given events, soonest first, capped. */
@@ -116,8 +141,11 @@ export function planReminders(events: ReminderEvent[], now: Date = new Date(), l
           eventId: e.id,
           fireAt,
           daysBefore,
-          title: reminderTitle(daysBefore, e.title, e.personName, e.event_type ?? 'custom'),
-          body: reminderBody(daysBefore, e.personName),
+          title:
+            e.via && e.personName && e.event_type === 'birthday'
+              ? connectedBirthdayTitle(daysBefore, `${e.via.label} ${e.personName}`, ageOn(occurrence, e.birthday))
+              : reminderTitle(daysBefore, e.title, e.personName, e.event_type ?? 'custom'),
+          body: reminderBody(daysBefore, daysBefore === 0 && e.via?.contact ? e.via.contact.name : e.personName),
           personId: e.personId ?? null,
           personName: e.personName,
           personPhone: e.personPhone ?? null,

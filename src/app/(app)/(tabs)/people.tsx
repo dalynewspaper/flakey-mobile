@@ -8,7 +8,8 @@ import { usePersonQuickActions } from '@/features/quick-actions';
 import { GroupInvites, useMyInvites } from '@/features/group-invites';
 import { GroupsSection } from '@/features/groups-section';
 import { useGroups } from '@/features/groups';
-import { sortUpcoming, useEvents, usePeople } from '@/features/data';
+import { sortUpcoming, useConnections, useEvents, usePeople } from '@/features/data';
+import { isListed } from '@/lib/connections';
 import { describeDaysUntil } from '@/lib/dates';
 import { getPersonDisplayName, getPersonFullName, relationshipLabel } from '@/lib/people';
 import { AddButton, Avatar, Button, Card, Divider, EmptyState, ErrorNotice, Field, Loading, Row, Text } from '@/ui';
@@ -19,6 +20,7 @@ export default function PeopleScreen() {
   const router = useRouter();
   const people = usePeople();
   const events = useEvents();
+  const { via } = useConnections();
   const groups = useGroups();
   const invites = useMyInvites();
   const [query, setQuery] = useState('');
@@ -38,7 +40,8 @@ export default function PeopleScreen() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = people.data ?? [];
-    if (!q) return list;
+    // People kept on someone else's page stay out of the list, but search finds them.
+    if (!q) return list.filter(isListed);
     return list.filter((p) => `${getPersonFullName(p)} ${p.nickname ?? ''}`.toLowerCase().includes(q));
   }, [people.data, query]);
 
@@ -46,7 +49,7 @@ export default function PeopleScreen() {
 
   return (
     <TabScreen
-      eyebrow={people.data ? `${people.data.length} in your circle` : undefined}
+      eyebrow={people.data ? `${people.data.filter(isListed).length} in your circle` : undefined}
       title="People"
       action={<AddButton label="Add someone" onPress={() => router.push('/person/new')} />}
       refreshing={people.isRefetching}
@@ -99,7 +102,7 @@ export default function PeopleScreen() {
                 const next = nextByPerson.get(p.id);
                 const actions = quick(p);
                 const subtitle = [
-                  relationshipLabel(p.relationship_type),
+                  isListed(p) ? relationshipLabel(p.relationship_type) : via.get(p.id)?.label,
                   next ? `${next.title} ${describeDaysUntil(next.days).toLowerCase()}` : null,
                 ]
                   .filter(Boolean)

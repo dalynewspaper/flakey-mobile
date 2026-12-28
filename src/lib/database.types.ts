@@ -869,6 +869,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      person_connections: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: 'child' | 'partner';
+          label: 'son' | 'daughter' | null;
+          person_id: string;
+          related_person_id: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: 'child' | 'partner';
+          label?: 'son' | 'daughter' | null;
+          person_id: string;
+          related_person_id: string;
+          user_id?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
       people: {
         Row: {
           avatar_url: string | null;
@@ -879,6 +901,7 @@ export type Database = {
           id: string;
           interests: string[];
           last_name: string | null;
+          listed: boolean;
           location_city: string | null;
           location_country: string | null;
           nickname: string | null;
@@ -900,6 +923,7 @@ export type Database = {
           id?: string;
           interests?: string[];
           last_name?: string | null;
+          listed?: boolean;
           location_city?: string | null;
           location_country?: string | null;
           nickname?: string | null;
@@ -921,6 +945,7 @@ export type Database = {
           id?: string;
           interests?: string[];
           last_name?: string | null;
+          listed?: boolean;
           location_city?: string | null;
           location_country?: string | null;
           nickname?: string | null;

@@ -133,7 +133,7 @@ export function SharedDayRow({
                   menu={quick(e.person, e.id).menu}
                   leading={e.person ? <Avatar person={e.person} size={36} /> : undefined}
                   title={name ?? e.title}
-                  subtitle={turningLabel(e) ?? undefined}
+                  subtitle={[turningLabel(e), e.via?.label].filter(Boolean).join(' · ') || undefined}
                   action={name ? <MessageButton event={e} name={name} /> : undefined}
                 />
               </SwipeRow>
@@ -187,10 +187,12 @@ export function UpcomingRow({
             ? event.date_type === 'exact_date'
               ? 'One-off'
               : 'Every year'
-            : [who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined
+            : [event.via?.label ?? who, event.date_type === 'exact_date' ? 'One-off' : null].filter(Boolean).join(' · ') || undefined
         }
         trailing={<DaysBadge days={event.daysUntil} label={describeDaysUntil(event.daysUntil)} />}
-        action={messageable && who && event.daysUntil > 1 ? <MessageButton event={event} name={who} /> : undefined}
+        action={
+          messageable && who && event.daysUntil > 1 ? <MessageButton event={event} name={event.via?.contact?.name ?? who} /> : undefined
+        }
       />
     </SwipeRow>
   );

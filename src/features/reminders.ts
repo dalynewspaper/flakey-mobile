@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { birthdayFor } from '@/lib/dates';
 import { getPersonDisplayName } from '@/lib/people';
 import { syncLocalReminders, type ReminderEvent } from '@/lib/localReminders';
 import { updateWidgets } from '@/widgets';
@@ -24,6 +25,8 @@ export function toReminderEvents(events: FlakeyEvent[] | undefined): ReminderEve
       personName: e.person ? getPersonDisplayName(e.person) : null,
       personPhone: e.person?.phone ?? null,
       relationship: e.person?.relationship_type ?? null,
+      via: e.via,
+      birthday: birthdayFor(e),
       handled,
     }));
 }

@@ -6,6 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { usePeople, type Person } from '@/features/data';
 import { useGroup, useGroupAction, useGroupLinks } from '@/features/groups';
 import { formatDayMonth, parseDateOnly } from '@/lib/dates';
+import { isListed } from '@/lib/connections';
 import { groupError } from '@/lib/groups';
 import { haptics } from '@/lib/haptics';
 import { getPersonDisplayName, getPersonFullName } from '@/lib/people';
@@ -30,7 +31,10 @@ export default function PickPersonScreen() {
   const taken = new Set(g.members.map((m) => links.data?.get(m.id)));
   const q = query.trim().toLowerCase();
   const list = (people.data ?? []).filter(
-    (p) => !taken.has(p.id) && (memberId || p.birthday) && `${getPersonFullName(p)} ${p.nickname ?? ''}`.toLowerCase().includes(q),
+    (p) =>
+      !taken.has(p.id) &&
+      (memberId || (isListed(p) && p.birthday)) &&
+      `${getPersonFullName(p)} ${p.nickname ?? ''}`.toLowerCase().includes(q),
   );
 
   const finish = {

@@ -2,7 +2,7 @@ import type { useRouter } from 'expo-router';
 import { Alert, Linking, Platform, Share } from 'react-native';
 
 import { upcomingAge, type EventType } from '@/lib/dates';
-import { checkInMessage, draftMessage, whatsappAppUrl } from '@/lib/messages';
+import { checkInMessage, draftMessage, draftMessageVia, whatsappAppUrl } from '@/lib/messages';
 import { normalizePhone, whatsappPhone } from '@/lib/phone';
 
 /**
@@ -50,16 +50,20 @@ export function draftFor({
   eventTitle,
   daysUntil,
   birthday,
+  to,
 }: {
   personName: string | null;
   eventType?: EventType;
   eventTitle?: string;
   daysUntil?: number;
   birthday?: string | null;
+  /** When it goes to someone else about them, such as a child's parent. */
+  to?: string | null;
 }): string {
   const name = personName ?? 'you';
-  if (!eventType || daysUntil === undefined) return checkInMessage(name);
+  if (!eventType || daysUntil === undefined) return checkInMessage(to ?? name);
   const turning = eventType === 'birthday' && birthday ? upcomingAge(birthday) : null;
+  if (to) return draftMessageVia({ to, name, eventType, eventTitle: eventTitle ?? '', daysUntil, turning });
   return draftMessage({ name, eventType, eventTitle: eventTitle ?? '', daysUntil, turning });
 }
 

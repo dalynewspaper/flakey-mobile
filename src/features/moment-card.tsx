@@ -29,11 +29,12 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   const t = useTheme();
   const router = useRouter();
   const name = event.person ? getPersonDisplayName(event.person) : null;
+  const contact = event.via?.contact?.name ?? name;
   const isToday = event.daysUntil === 0;
   const birthday = event.event_type === 'birthday' ? birthdayFor(event) : null;
   const turning = birthday ? upcomingAge(birthday) : null;
   const what = event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label.toLowerCase();
-  // Christmas, Mother's Day and the like belong to everyone: "It's Christmas.", not "It's Naomi's christmas."
+  // Christmas, Mother's Day and the like belong to everyone: "It's Christmas.", not "It's Orla's christmas."
   const holiday = event.event_type !== 'birthday' && event.event_type !== 'anniversary' && event.event_type !== 'custom';
   const holidayName = EVENT_TYPE_META[event.event_type].label;
 
@@ -42,9 +43,10 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
   return (
     <Card tone="ink" style={{ gap: Spacing.md, paddingVertical: Spacing.xl }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md }}>
-        <Text variant="eyebrow" style={{ color: eyebrowColor(t) }}>
+        <Text variant="eyebrow" style={{ color: eyebrowColor(t), flex: 1 }}>
           {isToday ? 'Today' : 'Tomorrow'}
           {turning ? ` · turns ${turning}` : ''}
+          {event.via ? ` · ${event.via.label}` : ''}
         </Text>
         {event.person?.avatar_url ? <Avatar person={event.person} size={48} /> : null}
       </View>
@@ -74,7 +76,7 @@ export function MomentCard({ event }: { event: UpcomingEvent }) {
       </Text>
       {name ? (
         <View style={{ gap: Spacing.sm }}>
-          <Button title={`Message ${name}`} variant="accent" onPress={send} />
+          <Button title={`Message ${contact}`} variant="accent" onPress={send} />
           <Text variant="caption" style={{ color: t.onPrimary, opacity: 0.6 }}>
             A note is drafted for you. Opens WhatsApp, or your share sheet if you don&apos;t use it.
           </Text>

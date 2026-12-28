@@ -5,13 +5,23 @@ import { Alert, Platform, Pressable, Switch, TextInput, View } from 'react-nativ
 
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { AskBirthdayButton } from '@/features/ask-birthday';
-import { sortUpcoming, useEvents, usePerson, useSetRemindersMuted, useUpdatePerson, type UpcomingEvent } from '@/features/data';
+import {
+  sortUpcoming,
+  useConnections,
+  useEvents,
+  usePerson,
+  useSetRemindersMuted,
+  useUpdatePerson,
+  type UpcomingEvent,
+} from '@/features/data';
 import { callPhone, openComposer } from '@/features/messaging';
+import { ConnectionsSection } from '@/features/connections-section';
 import { MomentCard } from '@/features/moment-card';
 import { PersonPhotos, ProfilePhoto } from '@/features/person-photos';
 import { usePins } from '@/features/pinned-people';
 import { UpcomingRow } from '@/features/upcoming-row';
 import { useTheme } from '@/hooks/use-theme';
+import { isListed } from '@/lib/connections';
 import { birthdayFor, EVENT_TYPE_META, describeDaysUntil, formatDate, getNextOccurrence, parseDateOnly, upcomingAge } from '@/lib/dates';
 import { getPersonDisplayName, relationshipLabel } from '@/lib/people';
 import { formatPhone } from '@/lib/phone';
@@ -30,6 +40,7 @@ export default function PersonScreen() {
   const events = useEvents();
   const mute = useSetRemindersMuted();
   const pins = usePins();
+  const { via: viaMap } = useConnections();
 
   const dates = useMemo(() => sortUpcoming(events.data?.filter((e) => e.person_id === id)), [events.data, id]);
 
@@ -45,6 +56,7 @@ export default function PersonScreen() {
   const p = person.data;
   const name = getPersonDisplayName(p);
   const next = dates[0];
+  const via = viaMap.get(p.id);
   // Some people have a birthday date but an empty birthday field (older web records).
   const birthday = p.birthday ?? dates.find((e) => e.event_type === 'birthday')?.date_value ?? null;
   const muted = p.reminders_muted;
@@ -97,7 +109,9 @@ export default function PersonScreen() {
           <Text variant="hero" style={{ textAlign: 'center', marginTop: Spacing.sm }}>
             {name}
           </Text>
-          <Text muted>{relationshipLabel(p.relationship_type)}</Text>
+          <Text muted style={{ textAlign: 'center' }}>
+            {[isListed(p) ? relationshipLabel(p.relationship_type) : null, via?.label].filter(Boolean).join(' · ') || 'Other'}
+          </Text>
         </View>
 
         {/* 2. Next moment */}
@@ -110,10 +124,12 @@ export default function PersonScreen() {
         {/* 3. Actions */}
         {/* On the day (or the day before) the black card already has Message, so only Call remains here. */}
         <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-          {!(next && next.daysUntil <= 1) ? <Button title="Message" onPress={message} style={{ flex: 1 }} /> : null}
+          {!(next && next.daysUntil <= 1) ? (
+            <Button title={via?.contact ? `Message ${via.contact.name}` : 'Message'} onPress={message} style={{ flex: 1 }} />
+          ) : null}
           {p.phone ? <Button title="Call" variant="secondary" onPress={() => callPhone(p.phone!)} style={{ flex: 1 }} /> : null}
         </View>
-        {!birthday ? <AskBirthdayButton name={name} phone={p.phone} /> : null}
+        {!birthday && !via?.contact ? <AskBirthdayButton name={name} phone={p.phone} /> : null}
 
         {/* 4. Key dates */}
         <View style={{ gap: Spacing.sm }}>
@@ -131,10 +147,13 @@ export default function PersonScreen() {
           <Button title="+ Add a date" variant="ghost" onPress={addDate} />
         </View>
 
-        {/* 5. Photos */}
+        {/* 5. Family */}
+        <ConnectionsSection person={p} name={name} />
+
+        {/* 6. Photos */}
         <PersonPhotos person={p} name={name} />
 
-        {/* 6. About */}
+        {/* 7. About */}
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>About</SectionLabel>
           <Card style={{ paddingVertical: Spacing.xs }}>
@@ -161,7 +180,7 @@ export default function PersonScreen() {
           <NotesCard key={p.notes ?? ''} personId={p.id} notes={p.notes} />
         </View>
 
-        {/* 7. Reminders */}
+        {/* 8. Reminders */}
         <View style={{ gap: Spacing.sm }}>
           <SectionLabel>Reminders</SectionLabel>
           <Card>

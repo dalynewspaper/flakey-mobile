@@ -4,7 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useEvents, useMessageDrafts, usePerson } from '@/features/data';
+import { useConnections, useEvents, useMessageDrafts, usePerson } from '@/features/data';
 import { draftFor, sendMessage } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { birthdayFor, describeDaysUntil, EVENT_TYPE_META, getDaysUntil } from '@/lib/dates';
@@ -28,7 +28,10 @@ export default function MessageScreen() {
   // From a notification only the date is known; its person comes from the date.
   const personId = params.personId ?? events.data?.find((e) => e.id === eventId)?.person_id ?? undefined;
   const person = usePerson(personId);
-  const drafts = useMessageDrafts(personId, eventId);
+  const connections = useConnections();
+  // A child with no number of their own: the note goes to their parent.
+  const contact = (personId && connections.via.get(personId)?.contact) || null;
+  const drafts = useMessageDrafts(connections.isPending ? undefined : personId, eventId, contact?.id);
   const [chosen, setChosen] = useState<number>(0);
   const [edited, setEdited] = useState<string | null>(null);
   const keyboardBar = useKeyboardBar();
@@ -36,6 +39,7 @@ export default function MessageScreen() {
   const event = events.data?.find((e) => e.id === eventId) ?? null;
   const p = person.data;
   const name = p ? getPersonDisplayName(p) : '';
+  const recipient = contact ?? { name, phone: p?.phone ?? null };
   const daysUntil = event?.date_value ? getDaysUntil(event) : undefined;
 
   const template = p
@@ -45,13 +49,14 @@ export default function MessageScreen() {
         eventTitle: event?.title,
         daysUntil,
         birthday: p.birthday ?? (event ? birthdayFor(event) : null),
+        to: contact?.name,
       })
     : '';
   const options = composeOptions(drafts.data, template);
   const selected = options[Math.min(chosen, options.length - 1)] ?? template;
   const text = edited ?? selected;
 
-  if (events.isPending || (personId && person.isPending) || !p) return <Loading />;
+  if (events.isPending || (personId && person.isPending) || connections.isPending || !p) return <Loading />;
 
   const occasion = event
     ? `${event.event_type === 'custom' ? event.title : EVENT_TYPE_META[event.event_type].label} · ${describeDaysUntil(daysUntil ?? 0).toLowerCase()}`
@@ -59,16 +64,16 @@ export default function MessageScreen() {
 
   const send = async () => {
     haptics.success();
-    await sendMessage(text, p.phone);
+    await sendMessage(text, recipient.phone);
     router.back();
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: `Message ${name}` }} />
+      <Stack.Screen options={{ title: `Message ${recipient.name}` }} />
       <Screen>
         <Text variant="eyebrow" muted>
-          {occasion}
+          {contact && event ? `${name}: ${occasion}` : occasion}
         </Text>
 
         <View style={{ gap: Spacing.sm }}>
@@ -95,7 +100,7 @@ export default function MessageScreen() {
                   opacity: pressed ? 0.7 : 1,
                 })}>
                 <Text variant="caption" muted>
-                  {isTemplate ? 'Simple' : 'Written for ' + name}
+                  {isTemplate ? 'Simple' : 'Written for ' + recipient.name}
                 </Text>
                 <Text>{option}</Text>
               </Pressable>
@@ -155,7 +160,9 @@ export default function MessageScreen() {
         }}>
         <Button title="Send" variant="accent" onPress={send} disabled={!text.trim()} />
         <Text variant="caption" muted style={{ textAlign: 'center' }}>
-          {p.phone ? `Opens your chat with ${name} in WhatsApp, or Messages.` : 'Opens WhatsApp to pick the chat, or your share sheet.'}
+          {recipient.phone
+            ? `Opens your chat with ${recipient.name} in WhatsApp, or Messages.`
+            : 'Opens WhatsApp to pick the chat, or your share sheet.'}
         </Text>
       </View>
     </KeyboardAvoidingView>

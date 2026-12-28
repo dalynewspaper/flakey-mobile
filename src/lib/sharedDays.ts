@@ -10,7 +10,7 @@ export function isSharedDay(type: EventType | string | null | undefined): boolea
   return SHARED_DAY_TYPES.includes(type as EventType);
 }
 
-/** "Mam", "Mam and Dad", "Mam, Dad and Naomi", "Mam, Dad, Naomi and 2 more". */
+/** "Mam", "Mam and Dad", "Mam, Dad and Orla", "Mam, Dad, Orla and 2 more". */
 export function joinNames(names: string[], max = 3): string {
   if (names.length <= 1) return names[0] ?? '';
   if (names.length > max) return `${names.slice(0, max).join(', ')} and ${names.length - max} more`;

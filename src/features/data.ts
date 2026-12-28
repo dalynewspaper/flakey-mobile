@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getLocales } from 'expo-localization';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import { buildAutoDates } from '@/lib/autoDates';
+import { viaFor, type Connection, type Via } from '@/lib/connections';
 import { phoneToSave } from '@/lib/phone';
 import type { Database } from '@/lib/database.types';
 import { getDaysUntil, type DateType, type EventType } from '@/lib/dates';
@@ -29,6 +30,8 @@ export type FlakeyEvent = Tables['events']['Row'] & {
   } | null;
   /** Whose Mother's Day and Father's Day this date follows. */
   country?: string | null;
+  /** "Orla's son", and who to message, for someone connected to one of your people. */
+  via?: Via | null;
 };
 export type Profile = Tables['profiles']['Row'];
 
@@ -63,6 +66,65 @@ export function usePerson(personId: string | undefined) {
       const { data, error } = await supabase.from('people').select('*').eq('id', personId!).eq('user_id', userId!).maybeSingle();
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+/** Child and partner links between your people. Empty while loading, so nothing waits on it. */
+export function useConnections() {
+  const userId = useUserId();
+  const people = usePeople().data;
+  const query = useQuery({
+    queryKey: ['connections', userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<Connection[]> => {
+      const { data, error } = await supabase.from('person_connections').select('*').eq('user_id', userId!).order('created_at');
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const links = query.data;
+  const via = useMemo(() => {
+    const map = new Map<string, Via>();
+    for (const p of people ?? []) {
+      const v = viaFor(p.id, links ?? [], people ?? []);
+      if (v) map.set(p.id, v);
+    }
+    return map;
+  }, [links, people]);
+  return { links: links ?? NO_LINKS, via, isPending: query.isPending };
+}
+const NO_LINKS: Connection[] = [];
+
+/** Connect or disconnect two people, or choose whether someone also shows in the People list. */
+export function useConnectionAction() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      a:
+        | { type: 'connect'; link: Omit<Tables['person_connections']['Insert'], 'user_id'>; unlist?: string }
+        | { type: 'disconnect'; id: string }
+        | { type: 'list'; personId: string; listed: boolean },
+    ) => {
+      if (!userId) throw new Error('Not signed in');
+      const setListed = async (id: string, listed: boolean) => {
+        const { error } = await supabase.from('people').update({ listed }).eq('id', id).eq('user_id', userId);
+        if (error) throw error;
+      };
+      if (a.type === 'list') return setListed(a.personId, a.listed);
+      if (a.type === 'disconnect') {
+        const { error } = await supabase.from('person_connections').delete().eq('id', a.id).eq('user_id', userId);
+        if (error) throw error;
+        return;
+      }
+      const { error } = await supabase.from('person_connections').insert({ ...a.link, user_id: userId });
+      if (error) throw error;
+      // Only once they're connected, so nobody can end up in neither place.
+      if (a.unlist) await setListed(a.unlist, false);
+    },
+    onSettled: () => {
+      for (const key of ['people', 'person', 'events', 'connections']) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
@@ -255,6 +317,7 @@ export function useDeletePerson() {
     },
     onSuccess: (personId) => {
       qc.invalidateQueries({ queryKey: ['people'] });
+      qc.invalidateQueries({ queryKey: ['connections'] });
       qc.invalidateQueries({ queryKey: ['events'] });
       qc.removeQueries({ queryKey: ['person', personId] });
     },
@@ -263,19 +326,23 @@ export function useDeletePerson() {
 
 // ---------- Key dates (events) ----------
 
-/** Stamps each date with the country whose Mother's Day and Father's Day apply. */
-function useWithCountry() {
+/** Stamps each date with the country whose Mother's Day and Father's Day apply, and who the person belongs to. */
+function useWithContext() {
   const { country } = useHolidayCountry();
-  return useCallback((events: FlakeyEvent[]) => events.map((e) => ({ ...e, country })), [country]);
+  const { via } = useConnections();
+  return useCallback(
+    (events: FlakeyEvent[]) => events.map((e) => ({ ...e, country, via: (e.person_id && via.get(e.person_id)) || null })),
+    [country, via],
+  );
 }
 
 export function useEvents() {
   const userId = useUserId();
-  const withCountry = useWithCountry();
+  const withContext = useWithContext();
   return useQuery({
     queryKey: ['events', userId],
     enabled: !!userId,
-    select: withCountry,
+    select: withContext,
     queryFn: async (): Promise<FlakeyEvent[]> => {
       const { data, error } = await supabase.from('events').select(EVENT_SELECT).eq('user_id', userId!).eq('is_active', true);
       if (error) throw error;
@@ -542,10 +609,10 @@ export function useDismissBirthdayRequest() {
  * (offline, not deployed, limit reached) resolves to [] so the composer falls
  * back to the simple template: drafting never blocks sending.
  */
-export function useMessageDrafts(personId: string | undefined, eventId: string | undefined) {
+export function useMessageDrafts(personId: string | undefined, eventId: string | undefined, toPersonId?: string) {
   const userId = useUserId();
   return useQuery({
-    queryKey: ['message-drafts', personId, eventId ?? null],
+    queryKey: ['message-drafts', personId, eventId ?? null, toPersonId ?? null],
     enabled: !!userId && !!personId,
     staleTime: Infinity,
     gcTime: 10 * 60_000,
@@ -553,7 +620,7 @@ export function useMessageDrafts(personId: string | undefined, eventId: string |
     queryFn: async (): Promise<string[]> => {
       try {
         const { data, error } = await supabase.functions.invoke('draft-message', {
-          body: { person_id: personId, event_id: eventId ?? null },
+          body: { person_id: personId, event_id: eventId ?? null, to_person_id: toPersonId ?? null },
         });
         if (error) return [];
         const drafts = (data as { drafts?: unknown } | null)?.drafts;

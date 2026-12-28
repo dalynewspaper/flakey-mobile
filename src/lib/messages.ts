@@ -65,6 +65,34 @@ export function draftMessage({
   return `Thinking of you today, ${name}. ${eventTitle}!`;
 }
 
+/** A note to a parent (or partner) about someone's day: "Happy birthday to Finn, 9 today!" */
+export function draftMessageVia({
+  to,
+  name,
+  eventType,
+  eventTitle,
+  daysUntil,
+  turning,
+}: {
+  /** Who receives it. */
+  to: string;
+  /** Whose day it is. */
+  name: string;
+  eventType: EventType;
+  eventTitle: string;
+  daysUntil: number;
+  turning?: number | null;
+}): string {
+  if (eventType === 'birthday') {
+    if (daysUntil <= 0) return `Happy birthday to ${name}${turning ? `, ${turning} today` : ''}! 🎉 Hope you all have a lovely day.`;
+    const when = daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`;
+    return `Hi ${to}! ${turning ? `${name} turns ${turning} ${when}` : `${name}'s birthday is ${when}`}. Any plans?`;
+  }
+  if (daysUntil > 0) return checkInMessage(to);
+  if (eventType === 'christmas') return `Merry Christmas to you and ${name}! Hope you have a lovely day.`;
+  return `Thinking of you and ${name} today, ${to}. ${eventTitle}!`;
+}
+
 /** The ask-for-their-birthday message. Same wording as the web app. */
 export function askBirthdayMessage(name: string, link: string): string {
   return (

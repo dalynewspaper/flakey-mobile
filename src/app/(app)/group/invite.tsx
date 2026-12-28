@@ -7,6 +7,7 @@ import { usePeople, type Person } from '@/features/data';
 import { useInviteAction, useSentInvites } from '@/features/group-invites';
 import { useGroup, useGroupLinks } from '@/features/groups';
 import { sendMessage } from '@/features/messaging';
+import { isListed } from '@/lib/connections';
 import { groupError, inviteMessage } from '@/lib/groups';
 import { getPersonDisplayName, getPersonFullName } from '@/lib/people';
 import { formatPhone, whatsappPhone } from '@/lib/phone';
@@ -28,7 +29,7 @@ export default function InvitePeopleScreen() {
   const taken = new Set(g.members.map((m) => links.data?.get(m.id)));
   const q = query.trim().toLowerCase();
   const list = (people.data ?? []).filter(
-    (p) => !taken.has(p.id) && `${getPersonFullName(p)} ${p.nickname ?? ''}`.toLowerCase().includes(q),
+    (p) => isListed(p) && !taken.has(p.id) && `${getPersonFullName(p)} ${p.nickname ?? ''}`.toLowerCase().includes(q),
   );
   const withNumber = list.filter((p) => whatsappPhone(p.phone));
   const without = list.filter((p) => !whatsappPhone(p.phone));

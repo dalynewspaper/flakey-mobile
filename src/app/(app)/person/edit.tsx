@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { useDeletePerson, usePerson, useUpdatePerson } from '@/features/data';
+import { useDeletePerson, usePeople, useConnections, usePerson, useUpdatePerson } from '@/features/data';
+import { connectedTo, isListed } from '@/lib/connections';
 import { haptics } from '@/lib/haptics';
 import { PersonForm } from '@/features/person-form';
 import { getPersonDisplayName } from '@/lib/people';
+import { joinNames } from '@/lib/sharedDays';
 import { Button, ErrorNotice, Loading, Screen } from '@/ui';
 
 export default function EditPersonScreen() {
@@ -13,6 +15,8 @@ export default function EditPersonScreen() {
   const person = usePerson(id);
   const update = useUpdatePerson();
   const remove = useDeletePerson();
+  const { links } = useConnections();
+  const people = usePeople();
 
   if (person.isPending) return <Loading />;
   if (person.isError || !person.data) {
@@ -28,7 +32,11 @@ export default function EditPersonScreen() {
 
   const confirmDelete = () => {
     haptics.warning();
-    Alert.alert(`Remove ${name}?`, 'Their key dates and notes will be deleted too. This also removes them on the web.', [
+    const kept = connectedTo(p.id, links, people.data ?? []).flatMap((c) => (isListed(c.person) ? [] : [getPersonDisplayName(c.person)]));
+    const body =
+      'Their key dates and notes will be deleted too. This also removes them on the web.' +
+      (kept.length ? ` ${joinNames(kept)} will stay, and move to your People list.` : '');
+    Alert.alert(`Remove ${name}?`, body, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',

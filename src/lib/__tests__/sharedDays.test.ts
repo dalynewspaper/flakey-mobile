@@ -17,7 +17,7 @@ const xmas = (id: string, personName: string, over: Partial<ReminderEvent> = {})
   relationship: 'parent',
   ...over,
 });
-const family = [xmas('a', 'Mam'), xmas('b', 'Dad'), xmas('c', 'Naomi', { relationship: 'sibling' })];
+const family = [xmas('a', 'Mam'), xmas('b', 'Dad'), xmas('c', 'Orla', { relationship: 'sibling' })];
 const on = (plan: { fireAt: Date }[], m: number, d: number) =>
   plan.filter((p) => p.fireAt.getFullYear() === 2026 && p.fireAt.getMonth() === m - 1 && p.fireAt.getDate() === d);
 
@@ -25,8 +25,8 @@ describe('joinNames', () => {
   it('reads naturally', () => {
     assert.equal(joinNames([]), '');
     assert.equal(joinNames(['Mam']), 'Mam');
-    assert.equal(joinNames(['Mam', 'Dad', 'Naomi']), 'Mam, Dad and Naomi');
-    assert.equal(joinNames(['Mam', 'Dad', 'Naomi', 'Susi', 'Anto']), 'Mam, Dad, Naomi and 2 more');
+    assert.equal(joinNames(['Mam', 'Dad', 'Orla']), 'Mam, Dad and Orla');
+    assert.equal(joinNames(['Mam', 'Dad', 'Orla', 'Susi', 'Anto']), 'Mam, Dad, Orla and 2 more');
   });
 });
 
@@ -91,21 +91,21 @@ describe('shared days in reminders', () => {
     const day = on(planReminders(family, new Date(2026, 11, 20)), 12, 25) as ReturnType<typeof planReminders>;
     assert.equal(day.length, 1);
     assert.equal(day[0].title, '🎄 Today: Christmas');
-    assert.equal(day[0].body, 'Say hello to Mam, Dad and Naomi.');
+    assert.equal(day[0].body, 'Say hello to Mam, Dad and Orla.');
     assert.equal(day[0].shared, true);
     assert.equal(day[0].personId, null);
   });
   it('names only the people due that day, and leaves out anyone marked done', () => {
     const events = [...family, xmas('d', 'Sam', { relationship: 'friend' })];
     const plan = planReminders(events, new Date(2026, 11, 20));
-    assert.match((on(plan, 12, 22)[0] as (typeof plan)[number]).body, /Mam, Dad and Naomi/);
+    assert.match((on(plan, 12, 22)[0] as (typeof plan)[number]).body, /Mam, Dad and Orla/);
     assert.match((on(plan, 12, 25)[0] as (typeof plan)[number]).body, /and 1 more/);
     const done = { 'a@2026-12-25': { done: true as const } };
     const left = planReminders(
       family.map((e) => ({ ...e, handled: done })),
       new Date(2026, 11, 20),
     );
-    assert.equal((on(left, 12, 25)[0] as (typeof left)[number]).body, 'Say hello to Dad and Naomi.');
+    assert.equal((on(left, 12, 25)[0] as (typeof left)[number]).body, 'Say hello to Dad and Orla.');
   });
   it('keeps a single Christmas personal, and never merges two birthdays', () => {
     const one = on(planReminders([family[0]], new Date(2026, 11, 20)), 12, 25) as ReturnType<typeof planReminders>;

@@ -38,8 +38,8 @@ describe('dates', () => {
   });
 
   it('uses the birthday date when the profile field is empty', () => {
-    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-29', person: { birthday: null } }), '2017-12-29');
-    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-29', person: { birthday: '2017-12-30' } }), '2017-12-30');
+    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-20', person: { birthday: null } }), '2017-12-20');
+    assert.equal(birthdayFor({ event_type: 'birthday', date_value: '2017-12-20', person: { birthday: '2017-12-21' } }), '2017-12-21');
     assert.equal(birthdayFor({ event_type: 'anniversary', date_value: '2010-06-01', person: { birthday: null } }), null);
   });
 

@@ -3,13 +3,23 @@ import { useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
-import { useDeleteEvent, useEvent, useEvents, useHolidayCountry, usePeople, useSaveEvent, type FlakeyEvent } from '@/features/data';
+import {
+  useConnections,
+  useDeleteEvent,
+  useEvent,
+  useEvents,
+  useHolidayCountry,
+  usePeople,
+  useSaveEvent,
+  type FlakeyEvent,
+} from '@/features/data';
 import { openComposer } from '@/features/messaging';
 import { useTheme } from '@/hooks/use-theme';
 import { suggestEventTypes } from '@/lib/autoDates';
 import { EVENT_TYPE_META, type DateType, type EventType } from '@/lib/dates';
 import { HOLIDAY_COUNTRIES, isMovingHoliday } from '@/lib/holidays';
 import { getPersonDisplayName } from '@/lib/people';
+import { isListed } from '@/lib/connections';
 import { haptics } from '@/lib/haptics';
 import { Button, Chip, ChipRow, ErrorNotice, Field, Loading, Screen, Text } from '@/ui';
 import { DateField } from '@/ui/date-field';
@@ -34,6 +44,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
   const router = useRouter();
   const t = useTheme();
   const people = usePeople();
+  const { via } = useConnections();
   const save = useSaveEvent();
   const remove = useDeleteEvent();
 
@@ -118,7 +129,7 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
       <Screen>
         {event?.person && event.date_value ? (
           <Button
-            title={`Message ${getPersonDisplayName(event.person)}`}
+            title={`Message ${(event.person_id && via.get(event.person_id)?.contact?.name) || getPersonDisplayName(event.person)}`}
             variant="accent"
             onPress={() => openComposer(router, { personId: event.person_id, eventId: event.id })}
           />
@@ -160,9 +171,11 @@ function DateForm({ event, initialPersonId }: { event: FlakeyEvent | null; initi
             <Text variant="label">For</Text>
             <ChipRow>
               <Chip label="No one in particular" selected={personId === null} onPress={() => setPersonId(null)} />
-              {(people.data ?? []).map((p) => (
-                <Chip key={p.id} label={getPersonDisplayName(p)} selected={personId === p.id} onPress={() => setPersonId(p.id)} />
-              ))}
+              {(people.data ?? [])
+                .filter((p) => isListed(p) || p.id === personId)
+                .map((p) => (
+                  <Chip key={p.id} label={getPersonDisplayName(p)} selected={personId === p.id} onPress={() => setPersonId(p.id)} />
+                ))}
             </ChipRow>
           </View>
         )}
