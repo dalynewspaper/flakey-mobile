@@ -118,7 +118,7 @@ export default function TodayScreen() {
       {pushStatus === 'undetermined' ? (
         <Card tone="ink" style={{ gap: Spacing.md }}>
           <Text variant="heading" style={{ color: t.onPrimary }}>
-            Never be the flaky friend.
+            Never be the flakey friend.
           </Text>
           <Text style={{ color: t.onPrimary, opacity: 0.8 }}>
             Get a reminder on your phone before birthdays and key dates, with time to plan something kind.

@@ -61,7 +61,7 @@ export default function WelcomeScreen() {
               Welcome to Flakey
             </Text>
             <Text variant="hero">
-              Never be the <Em>flaky</Em> friend again.
+              Never be the <Em>flakey</Em> friend again.
             </Text>
             <Text muted>
               Flakey keeps the birthdays and dates that matter, reminds you with time to spare, and drafts the message when
